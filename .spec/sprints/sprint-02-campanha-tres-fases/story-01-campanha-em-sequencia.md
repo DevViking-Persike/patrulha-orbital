@@ -320,7 +320,11 @@ Ligação (build na entrega e QA no fechamento), em `src/main.js`:
 | `request` rejeita | `onEnd` nunca é chamado |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+**O que mudou.** `src/sim/immersive.js` agora tem `enterImmersive({ request, prepare, start, onEnd })`: pede a sessão (recusa devolve `{ entered: false, error }`), prepara (falha encerra a sessão ignorando erro do `end` e devolve `{ entered: false, error, session }`), registra `end` com `{ once: true }`, chama `start(session)` e devolve `{ entered: true, session }`. Nunca lança.
+Em `src/main.js`, `enterXR` usa `enterImmersive`: `request` abre a sessão; `prepare` (`prepareSession`) marca sessão ativa, modo da cena e `setSession`, e lança se a sessão não estiver apresentando; `start` (`startSession`) registra `visibilitychange`, limpa `keys` e chama `startMission`; `onEnd` é `restoreScreen`. Quando não entra, `clearImmersive()` zera só o estado imersivo (sessão ativa, relógio do quadro, gatilhos, `xrMode`, cena para `screen`) e mostra a mensagem de erro, sem tocar na campanha nem na missão. `restoreScreen` = `clearImmersive` + `campaign.restart` + `updateScreen`, só no fim de uma sessão que começou.
+`showOverlay`: eyebrow montado com nós de texto (o losango continua em `<span>`); título, descrição e ação entram com `textContent`; só a abertura reaproveita o HTML original (`initialTitle`, `initialDescription`, seta). Removida a leitura sem uso `initialEyebrow`.
+**Decisões.** Sem ramos além do exigido pelos testes em `immersive.js`. Complexidade em `main.js`: `enterXR` 9 -> 5, `showOverlay` 6 -> 3, `restoreScreen` 1 -> 1; funções novas todas <= 3.
+
 
 ### T08 — Mutação em 100% em tudo que a sprint mudou
 **Depende de:** T07 · **Escopo de escrita:** `test/reforco-mutacao.test.js`, `src/mission.js`, `src/sim/levels.js`, `src/sim/campaign.js`, `src/sim/screen.js`, `src/sim/gravity.js`, `src/sim/instruments.js`, `src/sim/immersive.js`
@@ -1178,11 +1182,9 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/mission.js",
         "src/sim/levels.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -1235,12 +1237,22 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=39 sobreviventes=0 sem_cobertura=0 outros=0 | rtk proxy node tools/qualidade/mut.mjs --diff (Stryker geral 87.16%, sobreviventes fora do diff em mission.js:271-300 e sim/levels.js)",
           "quando": "2026-12-13T17:21:13Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "194 testes verdes, build de conferencia ok (reports/build), sem comando de lint no projeto; testes travados intactos",
+          "quando": "2026-12-13T17:21:45Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/panel.test.js": "35793d4bbbe952a675a79fbf9be8388e11e1d0a81f8ff734190ac8d8f447adac"
       },
-      "commit": null,
+      "commit": "a85322b9afa3a8bd966f902e01638177ad01199c",
       "historico": [
         {
           "no": "red",
@@ -1291,6 +1303,16 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=39 sobreviventes=0 sem_cobertura=0 outros=0 | rtk proxy node tools/qualidade/mut.mjs --diff (Stryker geral 87.16%, sobreviventes fora do diff em mission.js:271-300 e sim/levels.js)",
           "quando": "2026-12-13T17:21:13Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "194 testes verdes, build de conferencia ok (reports/build), sem comando de lint no projeto; testes travados intactos",
+          "quando": "2026-12-13T17:21:45Z",
+          "rodada": 0
         }
       ]
     },
@@ -1304,15 +1326,121 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "test/immersive.test.js",
         "src/main.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/immersive.test.js gerou 8 falhas por ERR_ASSERTION, uma por linha da tabela. No pedido recusado, esperava-se { entered: false, error: E } e recebeu-se undefined. node --test \"test/**/*.test.js\" confirmou 194 testes anteriores passando e apenas os 8 novos falhando. Arquivo de testes travado.",
+          "quando": "2026-12-13T17:22:47Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test \"test/**/*.test.js\" -> 202 passando, 0 falhando (8 de immersive.test.js); npm run build -- --outDir reports/build --emptyOutDir -> built OK; cc.mjs: enterXR 9->5, showOverlay 6->3, render 15 e controllers 14 e arrow 12 inalterados; kanban verificar-testes T07: alterados []",
+          "quando": "2026-12-13T17:24:14Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Testes: 202 pass, 0 fail (node --test). Build de conferencia verde (vite build --outDir reports/build). Refatoracao: em src/sim/immersive.js a limpeza 'await Promise.resolve(session.end()).catch(() => {})' virou a funcao endQuietly (try/await/catch), que tambem cobre end() lancando de forma sincrona (garante 'nunca lanca'). Complexidade: enterImmersive 3, endQuietly 2; main.js: enterXR 5 (antes 9), showOverlay 3 (antes 6), setEyebrow 2, prepareSession 3, clearImmersive/restoreScreen/startSession 1; antigas inalteradas: render 15, controllers 14, arrow 12. Maior complexidade nas funcoes novas/tocadas = 5.",
+          "quando": "2026-12-13T17:24:57Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 12 função(ões) tocada(s), maior=5, teto=10",
+          "quando": "2026-12-13T17:25:34Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=17 sobreviventes=0 sem_cobertura=0 outros=0 (rtk proxy node tools/qualidade/mut.mjs --diff; mutacao_diff.py)",
+          "quando": "2026-12-13T17:25:36Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/immersive.test.js": "8e95d3fca130ba6d15e258ffd552f17a9f83db303df7be54d84e0249dfd07265"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/immersive.test.js gerou 8 falhas por ERR_ASSERTION, uma por linha da tabela. No pedido recusado, esperava-se { entered: false, error: E } e recebeu-se undefined. node --test \"test/**/*.test.js\" confirmou 194 testes anteriores passando e apenas os 8 novos falhando. Arquivo de testes travado.",
+          "quando": "2026-12-13T17:22:47Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test \"test/**/*.test.js\" -> 202 passando, 0 falhando (8 de immersive.test.js); npm run build -- --outDir reports/build --emptyOutDir -> built OK; cc.mjs: enterXR 9->5, showOverlay 6->3, render 15 e controllers 14 e arrow 12 inalterados; kanban verificar-testes T07: alterados []",
+          "quando": "2026-12-13T17:24:14Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Testes: 202 pass, 0 fail (node --test). Build de conferencia verde (vite build --outDir reports/build). Refatoracao: em src/sim/immersive.js a limpeza 'await Promise.resolve(session.end()).catch(() => {})' virou a funcao endQuietly (try/await/catch), que tambem cobre end() lancando de forma sincrona (garante 'nunca lanca'). Complexidade: enterImmersive 3, endQuietly 2; main.js: enterXR 5 (antes 9), showOverlay 3 (antes 6), setEyebrow 2, prepareSession 3, clearImmersive/restoreScreen/startSession 1; antigas inalteradas: render 15, controllers 14, arrow 12. Maior complexidade nas funcoes novas/tocadas = 5.",
+          "quando": "2026-12-13T17:24:57Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 12 função(ões) tocada(s), maior=5, teto=10",
+          "quando": "2026-12-13T17:25:34Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=17 sobreviventes=0 sem_cobertura=0 outros=0 (rtk proxy node tools/qualidade/mut.mjs --diff; mutacao_diff.py)",
+          "quando": "2026-12-13T17:25:36Z",
+          "rodada": 0
+        }
+      ]
     },
     "T08": {
       "titulo": "Mutação em 100% em tudo que a sprint mudou",

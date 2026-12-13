@@ -3,6 +3,7 @@ import { Mission } from './mission.js';
 import { Campaign } from './sim/campaign.js';
 import { clockText, screenModel } from './sim/screen.js';
 import { gravityReadout } from './sim/instruments.js';
+import { enterImmersive } from './sim/immersive.js';
 import { createScene, loadFlightModels } from './scene.js';
 
 const view = document.querySelector('#view');
@@ -24,7 +25,6 @@ const clock = document.querySelector('#time');
 const sector = document.querySelector('#sector');
 const shield = document.querySelector('#shield');
 const initialTitle = title.innerHTML;
-const initialEyebrow = eyebrow.innerHTML;
 const initialDescription = description.innerHTML;
 const keys = new Set();
 const flightKeys = new Set([
@@ -97,13 +97,29 @@ function updateHud() {
   [...shield.children].forEach((segment, index) => segment.classList.toggle('empty', index >= mission.shield));
 }
 
+function setEyebrow(text) {
+  const [head, ...rest] = text.split('◆');
+  const nodes = [head];
+  for (const tail of rest) {
+    const diamond = document.createElement('span');
+    diamond.textContent = '◆';
+    nodes.push(diamond, tail);
+  }
+  eyebrow.replaceChildren(...nodes);
+}
+
 function showOverlay(model) {
-  const opening = model.title === null;
-  eyebrow.innerHTML = model.eyebrow.replace('◆', '<span>◆</span>');
-  title.innerHTML = model.title ?? initialTitle;
-  description.innerHTML = model.description ?? initialDescription;
-  start.innerHTML = model.action + (opening ? ' <span aria-hidden="true">↗</span>' : '');
-  if (!opening && !activeSession) start.focus({ preventScroll: true });
+  setEyebrow(model.eyebrow);
+  if (model.title === null) {
+    title.innerHTML = initialTitle;
+    description.innerHTML = initialDescription;
+    start.innerHTML = model.action + ' <span aria-hidden="true">↗</span>';
+    return;
+  }
+  title.textContent = model.title;
+  description.textContent = model.description;
+  start.textContent = model.action;
+  if (!activeSession) start.focus({ preventScroll: true });
 }
 
 function updateScreen() {
@@ -176,47 +192,54 @@ function render(time, frame) {
   scene.paint(time);
 }
 
-function restoreScreen() {
+function clearImmersive() {
   activeSession = null;
   previousTime = undefined;
   lastTrigger = false;
   lastViewButton = false;
   delete stage.dataset.xrMode;
   scene.setMode('screen');
+}
+
+function restoreScreen() {
+  clearImmersive();
   campaign.restart(mission);
   updateScreen();
+}
+
+async function prepareSession(session, mode) {
+  activeSession = session;
+  stage.dataset.xrMode = mode;
+  scene.setMode(mode);
+  await scene.renderer.xr.setSession(session);
+  if (scene.renderer.xr.getSession() !== session || !scene.renderer.xr.isPresenting) {
+    throw new Error('A sessão foi encerrada antes da inicialização.');
+  }
+}
+
+function startSession(session) {
+  session.addEventListener('visibilitychange', () => { previousTime = undefined; });
+  keys.clear();
+  startMission();
 }
 
 async function enterXR(mode) {
   if (requesting || activeSession || !scene) return;
   requesting = true;
   start.disabled = vr.disabled = ar.disabled = true;
-  let session;
-  try {
-    session = await navigator.xr.requestSession(mode === 'ar' ? 'immersive-ar' : 'immersive-vr');
-    activeSession = session;
-    stage.dataset.xrMode = mode;
-    scene.setMode(mode);
-    await scene.renderer.xr.setSession(session);
-    session.addEventListener('end', restoreScreen, { once: true });
-    if (scene.renderer.xr.getSession() !== session || !scene.renderer.xr.isPresenting) {
-      throw new Error('A sessão foi encerrada antes da inicialização.');
-    }
-    session.addEventListener('visibilitychange', () => { previousTime = undefined; });
-    keys.clear();
-    startMission();
-  } catch (error) {
-    if (session) {
-      session.removeEventListener('end', restoreScreen);
-      await session.end().catch(() => {});
-    }
-    restoreScreen();
+  const result = await enterImmersive({
+    request: () => navigator.xr.requestSession(mode === 'ar' ? 'immersive-ar' : 'immersive-vr'),
+    prepare: session => prepareSession(session, mode),
+    start: startSession,
+    onEnd: restoreScreen,
+  });
+  if (!result.entered) {
+    clearImmersive();
     status.textContent = 'O navegador não conseguiu abrir o modo imersivo. Confira a permissão no headset e tente novamente.';
-    console.warn(error);
-  } finally {
-    requesting = false;
-    start.disabled = vr.disabled = ar.disabled = false;
+    console.warn(result.error);
   }
+  requesting = false;
+  start.disabled = vr.disabled = ar.disabled = false;
 }
 
 async function detectXR() {

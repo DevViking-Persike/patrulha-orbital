@@ -1,0 +1,25 @@
+export async function enterImmersive({ request, prepare, start, onEnd }) {
+  let session;
+  try {
+    session = await request();
+  } catch (error) {
+    return { entered: false, error };
+  }
+  try {
+    await prepare(session);
+  } catch (error) {
+    await endQuietly(session);
+    return { entered: false, error, session };
+  }
+  session.addEventListener('end', onEnd, { once: true });
+  start(session);
+  return { entered: true, session };
+}
+
+async function endQuietly(session) {
+  try {
+    await session.end();
+  } catch {
+    // encerrar a sessão é só limpeza: a falha dele não esconde o erro original
+  }
+}
