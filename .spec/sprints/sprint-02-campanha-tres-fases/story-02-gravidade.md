@@ -214,7 +214,7 @@ Nos exemplos: `P` como na T03.
 | `test/mission.test.js` | os 22 passam sem edição |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/mission.js`: o sonar agora prevê a rota curva. `forecastFlight(durations)` simula a nave e cópias dos corpos em passos de 0,05 s, reusando `moveShip` e a nova função `moveBody` (extraída de `advanceBodies`, então a previsão e o voo usam a mesma regra). `projectedPosition(seconds)` usa essa simulação quando há gravidade (`hasGravity`: corpo ativo ou deriva ≠ 0) e a fórmula direta de antes quando não há. `collisionThreat()` calcula a trajetória da nave uma vez e, por destroço/drone, `crossingDistance` anda o objeto com `curveTarget` junto da nave até cruzar `PLAYER_Z`, comparando a distância com `radius + SHIP_RADIUS`; `seconds` segue sendo profundidade / 13. Decisões: sem gravidade o caminho antigo é preservado (resultado idêntico); corpo ainda inativo (à espera do `at`) não entra na previsão se nenhum outro estiver ativo; tiros, esquiva e abates não entram na previsão; o filtro do sonar foi extraído para `sonarDepth`, e `collisionThreat` ficou com complexidade 7 (era 10), `step` 15 e `advanceTarget` 17 (não pioraram).
 
 ### T06 — Gravidade na tela
 **Depende de:** T05 · **Escopo de escrita:** `src/sim/instruments.js`, `test/instruments.test.js`, `src/scene.js`, `src/cabin-instruments.js`, `src/main.js`, `src/style.css`, `jogar/index.html`
@@ -736,11 +736,9 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/curve.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -793,12 +791,22 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 82.14% ≥ piso 80.0% (mortos=23 sobreviventes=5 sem_cobertura=0 outros=0)",
           "quando": "2026-12-13T05:15:32Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 130 testes verdes; build de conferencia ok; sem lint no projeto; diff dentro do escopo; documentacao preenchida",
+          "quando": "2026-12-13T05:16:02Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/curve.test.js": "c31451ddab2c0b247fca06ad9ee78f150b61097c0fcb59b597b8b795449f89d1"
       },
-      "commit": null,
+      "commit": "526c7fb38d7b8132d0516b66f150266df9b7bc55",
       "historico": [
         {
           "no": "red",
@@ -849,6 +857,16 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 82.14% ≥ piso 80.0% (mortos=23 sobreviventes=5 sem_cobertura=0 outros=0)",
           "quando": "2026-12-13T05:15:32Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 130 testes verdes; build de conferencia ok; sem lint no projeto; diff dentro do escopo; documentacao preenchida",
+          "quando": "2026-12-13T05:16:02Z",
+          "rodada": 0
         }
       ]
     },
@@ -861,15 +879,154 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/sonar-gravity.test.js"
       ],
-      "status": "pendente",
-      "rodada": 0,
-      "pendentes": [],
-      "voltas": {},
+      "status": "em_execucao",
+      "rodada": 1,
+      "pendentes": [
+        "entrega"
+      ],
+      "voltas": {
+        "red": 1
+      },
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "Reforço: 12 testes novos em test/sonar-gravity.test.js, arquivo travado. node --test \"test/**/*.test.js\": 154/154 passam. Aplicadas isoladamente as 36 trocas sobreviventes da T05 em cópia temporária: 34 provocaram ERR_ASSERTION. IDs 82 e 83 equivalentes no fluxo público: o sonar só admite alvos à frente, z cresce a cada passo e a busca retorna no primeiro cruzamento, logo previousZ < PLAYER_Z é sempre verdadeiro até o retorno.",
+          "quando": "2026-12-13T05:21:59Z",
+          "rodada": 1
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test \"test/**/*.test.js\" → 142 passando, 0 falhando (inclui os 7 de test/sonar-gravity.test.js e os 22 de mission.test.js); cc.mjs src/mission.js: máx 10 (collisionThreat), step 15 e advanceTarget 17 inalterados",
+          "quando": "2026-12-13T05:18:39Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "142 testes verdes (node --test), mission.test.js intacto; extraida sonarDepth de collisionThreat (10->7); maior complexidade tocada = 7 (collisionThreat, moveBody); step 15 e advanceTarget 17 inalteradas (debito antigo)",
+          "quando": "2026-12-13T05:19:33Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 13 função(ões) tocada(s), maior=7, teto=10",
+          "quando": "2026-12-13T05:22:39Z",
+          "rodada": 1
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 98.48% ≥ piso 80.0% | mortos=130 sobreviventes=2 sem_cobertura=0 outros=0 | sobreviventes (nao reprovam): src/mission.js:60 ConditionalExpression → true; src/mission.js:60 EqualityOperator → previousZ <= PLAYER_Z",
+          "quando": "2026-12-13T05:23:00Z",
+          "rodada": 1
+        }
+      },
+      "testes_travados": {
+        "test/sonar-gravity.test.js": "0209f48390de410d6ab00ca021ca341c20b55cceea7fd356819828623e0e4cb7"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/sonar-gravity.test.js → 12 de 12 falharam por ERR_ASSERTION. Junto a P, após 2 s sem comando, o sonar prevê x = 0 e o voo chega a x = 1,607747 (tolerância 0,05). node --test \"test/**/*.test.js\" → 130 anteriores passaram e apenas os 12 novos falharam. test/sonar-gravity.test.js travado.",
+          "quando": "2026-12-13T05:17:14Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test \"test/**/*.test.js\" → 142 passando, 0 falhando (inclui os 7 de test/sonar-gravity.test.js e os 22 de mission.test.js); cc.mjs src/mission.js: máx 10 (collisionThreat), step 15 e advanceTarget 17 inalterados",
+          "quando": "2026-12-13T05:18:39Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "142 testes verdes (node --test), mission.test.js intacto; extraida sonarDepth de collisionThreat (10->7); maior complexidade tocada = 7 (collisionThreat, moveBody); step 15 e advanceTarget 17 inalteradas (debito antigo)",
+          "quando": "2026-12-13T05:19:33Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 13 função(ões) tocada(s), maior=7, teto=10",
+          "quando": "2026-12-13T05:20:09Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "fail",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: FAIL — nota 72.73% < piso 80.0%\nVIVO src/mission.js:37 ConditionalExpression [Survived] → true\nVIVO src/mission.js:37 LogicalOperator [Survived] → !body.active || !body.done\nVIVO src/mission.js:40 EqualityOperator [Survived] → body.z >= BODY_EXIT_Z\nVIVO src/mission.js:40 BooleanLiteral [Survived] → false\nVIVO src/mission.js:50 EqualityOperator [Survived] → depth >= 0\nVIVO src/mission.js:50 ConditionalExpression [Survived] → true\nVIVO src/mission.js:50 ConditionalExpression [Survived] → true\nVIVO src/mission.js:50 EqualityOperator [Survived] → depth < SONAR_RANGE\nVIVO src/mission.js:60 ConditionalExpression [Survived] → true\nVIVO src/mission.js:60 EqualityOperator [Survived] → path.z > PLAYER_Z\nVIVO src/mission.js:60 EqualityOperator [Survived] → previousZ <= PLAYER_Z\nVIVO src/mission.js:60 ArithmeticOperator [Survived] → path.y + frame.y\nVIVO src/mission.js:105 ConditionalExpression [Survived] → true\nVIVO src/mission.js:105 EqualityOperator [Survived] → this.driftX === 0\nVIVO src/mission.js:105 ConditionalExpression [Survived] → false\nVIVO src/mission.js:105 MethodExpression [Survived] → this.bodies.every(body => body.active)\nVIVO src/mission.js:105 ConditionalExpression [Survived] → false\nVIVO src/mission.js:105 EqualityOperator [Survived] → this.driftY === 0\nVIVO src/mission.js:115 ArithmeticOperator [Survived] → elapsed - dt\nVIVO src/mission.js:115 MethodExpression [Survived] → Math.max(this.duration, elapsed + dt)\nVIVO src/mission.js:123 ConditionalExpression [Survived] → false\nVIVO src/mission.js:123 BlockStatement [Survived] → {}\nVIVO src/mission.js:126 ArithmeticOperator [Survived] → this.moveY / seconds\nVIVO src/mission.js:126 ArithmeticOperator [Survived] → this.y - this.moveY * seconds\nVIVO src/mission.js:129 ArithmeticOperator [Survived] → seconds / FLIGHT_DT - 1e-9\nVIVO src/mission.js:131 ArithmeticOperator [Survived] → whole / FLIGHT_DT\nVIVO src/mission.js:132 ConditionalExpression [Survived] → true\nVIVO src/mission.js:132 EqualityOperator [Survived] → rest >= 1e-9\nVIVO src/mission.js:132 ConditionalExpression [Survived] → false\nVIVO src/mission.js:132 CallExpression [Survived] → ;\nVIVO src/mission.js:132 EqualityOperator [Survived] → rest <= 1e-9\nVIVO src/mission.js:134 ObjectLiteral [Survived] → {}\nVIVO src/mission.js:139 EqualityOperator [Survived] → crossingDistance(this, target, frames) < reach\nVIVO src/mission.js:141 EqualityOperator [Survived] → Math.hypot(target.x - pilot.x, target.y - pilot.y) < reach\nVIVO src/mission.js:141 ArithmeticOperator [Survived] → target.y + pilot.y\nVIVO src/mission.js:141 ArithmeticOperator [Survived] → target.x + pilot.x",
+          "quando": "2026-12-13T05:20:32Z",
+          "rodada": 0,
+          "dono": "red"
+        },
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "Reforço: 12 testes novos em test/sonar-gravity.test.js, arquivo travado. node --test \"test/**/*.test.js\": 154/154 passam. Aplicadas isoladamente as 36 trocas sobreviventes da T05 em cópia temporária: 34 provocaram ERR_ASSERTION. IDs 82 e 83 equivalentes no fluxo público: o sonar só admite alvos à frente, z cresce a cada passo e a busca retorna no primeiro cruzamento, logo previousZ < PLAYER_Z é sempre verdadeiro até o retorno.",
+          "quando": "2026-12-13T05:21:59Z",
+          "rodada": 1
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 13 função(ões) tocada(s), maior=7, teto=10",
+          "quando": "2026-12-13T05:22:39Z",
+          "rodada": 1
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 98.48% ≥ piso 80.0% | mortos=130 sobreviventes=2 sem_cobertura=0 outros=0 | sobreviventes (nao reprovam): src/mission.js:60 ConditionalExpression → true; src/mission.js:60 EqualityOperator → previousZ <= PLAYER_Z",
+          "quando": "2026-12-13T05:23:00Z",
+          "rodada": 1
+        }
+      ]
     },
     "T06": {
       "titulo": "Gravidade na tela",

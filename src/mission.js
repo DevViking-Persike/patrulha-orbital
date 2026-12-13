@@ -14,6 +14,8 @@ export const MOVE_SPEED = { x: 5.25, y: 3.25 };
 export const STABILIZER = 1.5;
 const BODY_SPAWN_Z = -59;
 const BODY_EXIT_Z = 49;
+const FLIGHT_DT = 0.05;
+const THREAT_STEPS = 86;
 const SHIP_RADIUS = 0.24;
 const PICKUP_RADIUS = 0.92;
 const FIRST_LEVEL = { id: 1, number: 1, name: 'Cinturão de Cérbero', duration: DURATION, formations: FORMATIONS };
@@ -30,9 +32,34 @@ function createPool(size) {
   return Array.from({ length: size }, () => ({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0 }));
 }
 
+function moveBody(body, dt, elapsed) {
+  if (body.at === undefined) return;
+  if (!body.active && !body.done && elapsed >= body.at) body.active = true;
+  if (!body.active) return;
+  body.z += APPROACH_SPEED * dt;
+  if (body.z > BODY_EXIT_Z) Object.assign(body, { active: false, done: true });
+}
+
 function makeBody(data) {
   const fixed = data.at === undefined;
   return { ...data, active: fixed, done: false, z: fixed ? PLAYER_Z : BODY_SPAWN_Z };
+}
+
+function sonarDepth(target) {
+  const depth = PLAYER_Z - target.z;
+  const visible = target.active && !isPickup(target.kind) && depth > 0 && depth <= SONAR_RANGE;
+  return visible ? depth : null;
+}
+
+function crossingDistance(mission, target, frames) {
+  const path = { x: target.x, y: target.y, z: target.z, vx: target.vx, vy: target.vy, kind: target.kind };
+  for (const frame of frames) {
+    mission.curveTarget.call({ bodies: frame.bodies }, path, frame.dt);
+    const previousZ = path.z;
+    path.z += APPROACH_SPEED * frame.dt;
+    if (previousZ < PLAYER_Z && path.z >= PLAYER_Z) return Math.hypot(path.x - frame.x, path.y - frame.y);
+  }
+  return Infinity;
 }
 
 export class Mission {
@@ -74,24 +101,55 @@ export class Mission {
     }
   }
 
-  projectedPosition(seconds) {
-    return {
-      x: clamp(this.x + this.moveX * seconds, LIMIT.x),
-      y: clamp(this.y + this.moveY * seconds, LIMIT.y),
+  hasGravity() {
+    return this.bodies.some(body => body.active) || this.driftX !== 0 || this.driftY !== 0;
+  }
+
+  forecastFlight(durations) {
+    const sim = {
+      x: this.x, y: this.y, driftX: this.driftX, driftY: this.driftY,
+      moveX: this.moveX, moveY: this.moveY, bodies: this.bodies.map(body => ({ ...body })),
     };
+    let elapsed = this.elapsed;
+    return durations.map(dt => {
+      elapsed = Math.min(this.duration, elapsed + dt);
+      this.moveShip.call(sim, dt);
+      for (const body of sim.bodies) moveBody(body, dt, elapsed);
+      return { dt, x: sim.x, y: sim.y, bodies: sim.bodies.map(body => ({ ...body })) };
+    });
+  }
+
+  projectedPosition(seconds) {
+    if (!this.hasGravity()) {
+      return {
+        x: clamp(this.x + this.moveX * seconds, LIMIT.x),
+        y: clamp(this.y + this.moveY * seconds, LIMIT.y),
+      };
+    }
+    const whole = Math.floor(seconds / FLIGHT_DT + 1e-9);
+    const durations = Array(whole).fill(FLIGHT_DT);
+    const rest = seconds - whole * FLIGHT_DT;
+    if (rest > 1e-9) durations.push(rest);
+    const last = this.forecastFlight(durations).at(-1);
+    return last ? { x: last.x, y: last.y } : { x: this.x, y: this.y };
+  }
+
+  reaches(target, seconds, frames) {
+    const reach = target.radius + SHIP_RADIUS;
+    if (frames) return crossingDistance(this, target, frames) <= reach;
+    const pilot = this.projectedPosition(seconds);
+    return Math.hypot(target.x - pilot.x, target.y - pilot.y) <= reach;
   }
 
   collisionThreat() {
+    const frames = this.hasGravity() ? this.forecastFlight(Array(THREAT_STEPS).fill(FLIGHT_DT)) : null;
     let closest = null;
     for (const target of this.objects) {
-      const depth = PLAYER_Z - target.z;
-      if (!target.active || isPickup(target.kind) || depth <= 0 || depth > SONAR_RANGE) continue;
+      const depth = sonarDepth(target);
+      if (depth === null) continue;
       const seconds = depth / APPROACH_SPEED;
       if (closest && seconds >= closest.seconds) continue;
-      const pilot = this.projectedPosition(seconds);
-      if (Math.hypot(target.x - pilot.x, target.y - pilot.y) <= target.radius + SHIP_RADIUS) {
-        closest = { target, seconds };
-      }
+      if (this.reaches(target, seconds, frames)) closest = { target, seconds };
     }
     return closest;
   }
@@ -172,13 +230,7 @@ export class Mission {
   }
 
   advanceBodies(dt) {
-    for (const body of this.bodies) {
-      if (body.at === undefined) continue;
-      if (!body.active && !body.done && this.elapsed >= body.at) body.active = true;
-      if (!body.active) continue;
-      body.z += APPROACH_SPEED * dt;
-      if (body.z > BODY_EXIT_Z) Object.assign(body, { active: false, done: true });
-    }
+    for (const body of this.bodies) moveBody(body, dt, this.elapsed);
   }
 
   spawnDueWaves() {
