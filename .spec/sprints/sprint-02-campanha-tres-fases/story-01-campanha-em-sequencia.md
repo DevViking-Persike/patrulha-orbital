@@ -438,6 +438,7 @@ Correção do bloqueante 1 da revisão cruzada (rodada 3). A janela do reservat�
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+Em `validateLevel` (`src/sim/levels.js`), a mensagem de reservatório estourado passou a ler o instante em `shaped[from].at` (a lista filtrada que o laço percorre) em vez de `waves[from].at`. Com onda nula ou número antes, o validador não lança mais `TypeError` nem escreve `undefineds`: devolve os dois problemas e cita o instante certo. Nenhuma API mudou; as fases reais seguem sem problemas. Decisão: troca de uma referência só, sem tocar nas linhas `Stryker disable`.
 
 ### T12 — Falha depois de começar a fase devolve a campanha ao estado anterior
 **Depende de:** T11 · **Escopo de escrita:** `src/sim/campaign.js`, `src/sim/immersive.js`, `test/campaign-rewind.test.js`, `src/main.js`
@@ -2106,14 +2107,118 @@ Codex revisou o fechamento de T01–T10 após as correções da rodada 2. Os 235
       "status": "em_execucao",
       "rodada": 0,
       "pendentes": [
-        "red"
+        "entrega"
       ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels-pool.test.js produziu 2 falhas por ERR_ASSERTION. Com null, doesNotThrow capturou TypeError ao ler at. Com 7, o diagnóstico trouxe undefineds em vez de 1s. O controle com 17 objetos sem onda malformada passou. Na suíte completa, os 235 testes anteriores passaram, incluindo a validação das três fases. Arquivo de teste travado.",
+          "quando": "2026-12-13T17:52:16Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test test/**/*.test.js → 237 passando, 0 falhando; mut.mjs --diff 100% (286 mortos, 0 sobreviventes)",
+          "quando": "2026-12-13T18:10:19Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "nada a refatorar: a task trocou uma única expressão (waves[from].at -> shaped[from].at) em validateLevel; 237 testes verdes (node --test); maior complexidade tocada = 9 (validateLevel, teto 10); linhas Stryker disable preservadas",
+          "quando": "2026-12-13T18:10:50Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 1 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T18:11:40Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% (mortos=4 sobreviventes=0 sem_cobertura=0 outros=0; levels.js 286/286 mortos no run do mut.mjs --diff)",
+          "quando": "2026-12-13T18:12:00Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/levels-pool.test.js": "03f32216d30267df75d0981974545e898eb24e1f7df2d1d1a84052319badf672"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels-pool.test.js produziu 2 falhas por ERR_ASSERTION. Com null, doesNotThrow capturou TypeError ao ler at. Com 7, o diagnóstico trouxe undefineds em vez de 1s. O controle com 17 objetos sem onda malformada passou. Na suíte completa, os 235 testes anteriores passaram, incluindo a validação das três fases. Arquivo de teste travado.",
+          "quando": "2026-12-13T17:52:16Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test test/**/*.test.js → 237 passando, 0 falhando; mut.mjs --diff 100% (286 mortos, 0 sobreviventes)",
+          "quando": "2026-12-13T18:10:19Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "nada a refatorar: a task trocou uma única expressão (waves[from].at -> shaped[from].at) em validateLevel; 237 testes verdes (node --test); maior complexidade tocada = 9 (validateLevel, teto 10); linhas Stryker disable preservadas",
+          "quando": "2026-12-13T18:10:50Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 1 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T18:11:40Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% (mortos=4 sobreviventes=0 sem_cobertura=0 outros=0; levels.js 286/286 mortos no run do mut.mjs --diff)",
+          "quando": "2026-12-13T18:12:00Z",
+          "rodada": 0
+        }
+      ]
     },
     "T12": {
       "titulo": "Falha depois de começar a fase devolve a campanha ao estado anterior",

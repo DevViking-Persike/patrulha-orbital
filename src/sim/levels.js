@@ -148,7 +148,7 @@ export function validateLevel(level) {
       count += objectsOf(shaped[to]).length;
     }
     if (count > POOL) {
-      problems.push(`estoura o reservatório de ${POOL} objetos: ${count} em ${WINDOW}s a partir de ${waves[from].at}s`);
+      problems.push(`estoura o reservatório de ${POOL} objetos: ${count} em ${WINDOW}s a partir de ${shaped[from].at}s`);
       break;
     }
   }
