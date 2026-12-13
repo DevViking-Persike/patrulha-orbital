@@ -118,6 +118,9 @@ Decisões: o validador checa ordem (`at` >= 0 e não decrescente), fim (`at` <= 
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`Mission` passa a jogar a fase recebida: `mission.level` (começa em `FIRST_LEVEL`, fase 1 com `src/formations.json` e `DURATION` = 45) e o getter `mission.duration` (= `level.duration`). `reset(state = 'running', level = this.level)`: com `level` troca de fase; sem, repete a última.
+O relógio para e a vitória ocorre em `this.duration`; `DURATION` segue exportado (45). A entrada das ondas foi extraída de `step` para `spawnDueWaves()` e lê `this.level.formations`; `step` caiu de complexidade 20 para 15, `advanceTarget` segue em 17, `spawnDueWaves` 6.
+Decisão: `mission.js` não importa `levels.js`; a fase chega por parâmetro. Uso: `mission.reset('running', LEVELS[1])`.
 
 ### T03 — Campanha em sequência
 **Depende de:** T02 · **Escopo de escrita:** `src/sim/campaign.js`, `test/campaign.test.js`
@@ -249,11 +252,9 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "src/levels/fase-3.json",
         "test/levels.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -306,12 +307,22 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
           "evidencia": "COMPLEXIDADE: PASS — 3 função(ões) tocada(s), maior=9, teto=10",
           "quando": "2026-12-13T04:39:18Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; node --test 40 verdes; build de conferencia ok; lint inexistente no projeto; diff dentro do escopo; doc T01 preenchida",
+          "quando": "2026-12-13T04:40:02Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/levels.test.js": "b8d7b1393906f8ddce3e80df6a22aed0152bbc2a166c70914fe63544a4faccdf"
       },
-      "commit": null,
+      "commit": "6ed079c186bfbb34826ebd8006a997c71ed3328c",
       "historico": [
         {
           "no": "red",
@@ -362,6 +373,16 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
           "evidencia": "COMPLEXIDADE: PASS — 3 função(ões) tocada(s), maior=9, teto=10",
           "quando": "2026-12-13T04:39:18Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; node --test 40 verdes; build de conferencia ok; lint inexistente no projeto; diff dentro do escopo; doc T01 preenchida",
+          "quando": "2026-12-13T04:40:02Z",
+          "rodada": 0
         }
       ]
     },
@@ -374,15 +395,121 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "src/mission.js",
         "test/mission-level.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/mission-level.test.js → 11 falhas por ERR_ASSERTION. Ao passar de 45,5 s na fase de 60 s, a missão retornou won e o esperado era running. Suíte completa: 40 testes anteriores passaram, incluindo os 22 de test/mission.test.js, intacto. test/mission-level.test.js travado.",
+          "quando": "2026-12-13T04:40:59Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test 'test/**/*.test.js' -> 51 passando, 0 falhando (22 de mission.test.js intactos + 10 de mission-level); verificar-testes T02 alterados=[]; cc.mjs mission.js: step 20->15, advanceTarget 17 (igual), spawnDueWaves 6; doc T02 preenchida",
+          "quando": "2026-12-13T04:41:47Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: o diff (src/mission.js) ja extrai spawnDueWaves de step. node --test 'test/**/*.test.js': 51 pass, 0 fail (inclui os 22 de mission.test.js intactos). cc.mjs src/mission.js: maior complexidade tocada = step 15 (era 20, nao piorou), spawnDueWaves 6 (nova, <=10), reset 5, duration 1; advanceTarget 17 intocada (debito legado, igual ao commit anterior).",
+          "quando": "2026-12-13T04:42:16Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 4 função(ões) tocada(s), maior=6, teto=10",
+          "quando": "2026-12-13T04:42:57Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 87.18% ≥ piso 80.0% | mortos=34 sobreviventes=5 sem_cobertura=0 outros=0",
+          "quando": "2026-12-13T04:43:04Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/mission-level.test.js": "808aed5d3db2e81b015ce643319dd6da4e6854b85258e057eaa033e64660d761"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/mission-level.test.js → 11 falhas por ERR_ASSERTION. Ao passar de 45,5 s na fase de 60 s, a missão retornou won e o esperado era running. Suíte completa: 40 testes anteriores passaram, incluindo os 22 de test/mission.test.js, intacto. test/mission-level.test.js travado.",
+          "quando": "2026-12-13T04:40:59Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test 'test/**/*.test.js' -> 51 passando, 0 falhando (22 de mission.test.js intactos + 10 de mission-level); verificar-testes T02 alterados=[]; cc.mjs mission.js: step 20->15, advanceTarget 17 (igual), spawnDueWaves 6; doc T02 preenchida",
+          "quando": "2026-12-13T04:41:47Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: o diff (src/mission.js) ja extrai spawnDueWaves de step. node --test 'test/**/*.test.js': 51 pass, 0 fail (inclui os 22 de mission.test.js intactos). cc.mjs src/mission.js: maior complexidade tocada = step 15 (era 20, nao piorou), spawnDueWaves 6 (nova, <=10), reset 5, duration 1; advanceTarget 17 intocada (debito legado, igual ao commit anterior).",
+          "quando": "2026-12-13T04:42:16Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 4 função(ões) tocada(s), maior=6, teto=10",
+          "quando": "2026-12-13T04:42:57Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 87.18% ≥ piso 80.0% | mortos=34 sobreviventes=5 sem_cobertura=0 outros=0",
+          "quando": "2026-12-13T04:43:04Z",
+          "rodada": 0
+        }
+      ]
     },
     "T03": {
       "titulo": "Campanha em sequência",

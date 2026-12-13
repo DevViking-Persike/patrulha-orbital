@@ -12,6 +12,7 @@ export const SONAR_RANGE = 54;
 const MOVE_SPEED = { x: 5.25, y: 3.25 };
 const SHIP_RADIUS = 0.24;
 const PICKUP_RADIUS = 0.92;
+const FIRST_LEVEL = { id: 1, number: 1, name: 'Cinturão de Cérbero', duration: DURATION, formations: FORMATIONS };
 
 function clamp(value, limit) {
   return Math.max(-limit, Math.min(value, limit));
@@ -30,10 +31,16 @@ export class Mission {
     this.shots = createPool(32);
     this.objects = createPool(16);
     this.effects = createPool(12);
+    this.level = FIRST_LEVEL;
     this.reset('ready');
   }
 
-  reset(state = 'running') {
+  get duration() {
+    return this.level.duration;
+  }
+
+  reset(state = 'running', level = this.level) {
+    this.level = level;
     this.state = state;
     this.elapsed = 0;
     this.score = 0;
@@ -102,7 +109,7 @@ export class Mission {
 
   step(dt, input) {
     if (this.state !== 'running') return;
-    this.elapsed = Math.min(DURATION, this.elapsed + dt);
+    this.elapsed = Math.min(this.duration, this.elapsed + dt);
     const magnitude = Math.max(1, Math.hypot(input.x, input.y));
     this.moveX = input.x * MOVE_SPEED.x / magnitude;
     this.moveY = input.y * MOVE_SPEED.y / magnitude;
@@ -121,14 +128,7 @@ export class Mission {
     }
     if (input.fire && this.shotCooldown <= 0) this.fire();
 
-    while (this.waveIndex < FORMATIONS.length && this.elapsed >= FORMATIONS[this.waveIndex].at) {
-      for (const [kind, x, y] of FORMATIONS[this.waveIndex].objects) {
-        const target = this.objects.find(item => !item.active);
-        if (!target) break;
-        Object.assign(target, { active: true, kind, x, y, z: -59, radius: kind === 'rock' ? 0.68 : 0.62 });
-      }
-      this.waveIndex++;
-    }
+    this.spawnDueWaves();
 
     for (const effect of this.effects) {
       if (!effect.active) continue;
@@ -149,7 +149,19 @@ export class Mission {
     }
 
     if (this.shield <= 0) this.state = 'lost';
-    else if (this.elapsed >= DURATION) this.state = 'won';
+    else if (this.elapsed >= this.duration) this.state = 'won';
+  }
+
+  spawnDueWaves() {
+    const { formations } = this.level;
+    while (this.waveIndex < formations.length && this.elapsed >= formations[this.waveIndex].at) {
+      for (const [kind, x, y] of formations[this.waveIndex].objects) {
+        const target = this.objects.find(item => !item.active);
+        if (!target) break;
+        Object.assign(target, { active: true, kind, x, y, z: -59, radius: kind === 'rock' ? 0.68 : 0.62 });
+      }
+      this.waveIndex++;
+    }
   }
 
   advanceTarget(target, dt) {
