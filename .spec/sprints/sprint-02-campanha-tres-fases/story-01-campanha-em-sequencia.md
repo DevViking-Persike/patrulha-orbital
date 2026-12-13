@@ -163,6 +163,8 @@ Decisão: `mission.js` não importa `levels.js`; a fase chega por parâmetro. Us
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`Campaign` (`src/sim/campaign.js`) conduz as fases em sequência: `index`, `banked`, `status` (`ready`/`playing`/`next`/`retry`/`complete`), `level` (= `levels[index]`). `begin(mission)` reinicia a campanha se `complete` e chama `mission.reset('running', level)`; `settle(mission)` só age em `playing` com missão `won`/`lost` (idempotente porque sai de `playing`); `total(mission)` soma `banked` + placar só enquanto `playing`; `restart(mission)` volta à fase 1 em `ready`.
+Uso: `campaign.begin(mission)` ao iniciar, `campaign.settle(mission)` a cada quadro/ao fim, `campaign.total(mission)` para o HUD. Complexidade máxima 5 (`settle`). Decisão: `levels` é guardado no construtor, permitindo campanhas de teste com 2 fases.
 
 ### T04 — Textos da campanha e ligação com a tela
 **Depende de:** T03 · **Escopo de escrita:** `src/sim/screen.js`, `test/screen.test.js`, `src/main.js`, `src/scene.js`, `jogar/index.html`, `README.md`
@@ -395,11 +397,9 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "src/mission.js",
         "test/mission-level.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -452,12 +452,22 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
           "evidencia": "MUTACAO: PASS — nota 87.18% ≥ piso 80.0% | mortos=34 sobreviventes=5 sem_cobertura=0 outros=0",
           "quando": "2026-12-13T04:43:04Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; node --test 51 verdes; build de conferencia ok (reports/build); lint nao existe no projeto; diff dentro do escopo (mission.js, mission-level.test.js, story)",
+          "quando": "2026-12-13T04:45:03Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/mission-level.test.js": "808aed5d3db2e81b015ce643319dd6da4e6854b85258e057eaa033e64660d761"
       },
-      "commit": null,
+      "commit": "2aa4b1a036fa4b9bd4375c4bcd2565a338f2c668",
       "historico": [
         {
           "no": "red",
@@ -508,6 +518,16 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
           "evidencia": "MUTACAO: PASS — nota 87.18% ≥ piso 80.0% | mortos=34 sobreviventes=5 sem_cobertura=0 outros=0",
           "quando": "2026-12-13T04:43:04Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; node --test 51 verdes; build de conferencia ok (reports/build); lint nao existe no projeto; diff dentro do escopo (mission.js, mission-level.test.js, story)",
+          "quando": "2026-12-13T04:45:03Z",
+          "rodada": 0
         }
       ]
     },
@@ -520,15 +540,121 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "src/sim/campaign.js",
         "test/campaign.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/campaign.test.js → 14 falhas por ERR_ASSERTION, uma por linha da tabela da T03. Durante a fase 2, total(mission) retornou undefined para 300 pontos guardados e 150 atuais; esperado 450. node --test \"test/**/*.test.js\" → 51 testes anteriores passaram e somente os 14 novos falharam. test/campaign.test.js travado.",
+          "quando": "2026-12-13T04:46:00Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" → 65 passando, 0 falhando (14 de campaign.test.js verdes, sem regressão); cc.mjs src/sim/campaign.js → complexidade máxima 5 (settle), teto 10; escopo: só src/sim/campaign.js + Documentação da T03",
+          "quando": "2026-12-13T04:46:46Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: campaign.js (novo, 48 linhas) ja enxuto, sem aninhamento nem duplicacao relevante. node --test \"test/**/*.test.js\" -> 65 passando, 0 falhando. cc.mjs src/sim/campaign.js -> maior complexidade tocada = 5 (settle); demais 1-2; teto 10. Nenhum arquivo alterado.",
+          "quando": "2026-12-13T04:47:13Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 6 função(ões) tocada(s), maior=5, teto=10",
+          "quando": "2026-12-13T04:47:49Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 80.0% (mortos=47 sobreviventes=0 sem_cobertura=0 outros=0)",
+          "quando": "2026-12-13T04:47:49Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/campaign.test.js": "166cd074dc6df269a314189071fdd87f61fde96e053464f87c3a2fecaf3cb602"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/campaign.test.js → 14 falhas por ERR_ASSERTION, uma por linha da tabela da T03. Durante a fase 2, total(mission) retornou undefined para 300 pontos guardados e 150 atuais; esperado 450. node --test \"test/**/*.test.js\" → 51 testes anteriores passaram e somente os 14 novos falharam. test/campaign.test.js travado.",
+          "quando": "2026-12-13T04:46:00Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" → 65 passando, 0 falhando (14 de campaign.test.js verdes, sem regressão); cc.mjs src/sim/campaign.js → complexidade máxima 5 (settle), teto 10; escopo: só src/sim/campaign.js + Documentação da T03",
+          "quando": "2026-12-13T04:46:46Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: campaign.js (novo, 48 linhas) ja enxuto, sem aninhamento nem duplicacao relevante. node --test \"test/**/*.test.js\" -> 65 passando, 0 falhando. cc.mjs src/sim/campaign.js -> maior complexidade tocada = 5 (settle); demais 1-2; teto 10. Nenhum arquivo alterado.",
+          "quando": "2026-12-13T04:47:13Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 6 função(ões) tocada(s), maior=5, teto=10",
+          "quando": "2026-12-13T04:47:49Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 80.0% (mortos=47 sobreviventes=0 sem_cobertura=0 outros=0)",
+          "quando": "2026-12-13T04:47:49Z",
+          "rodada": 0
+        }
+      ]
     },
     "T04": {
       "titulo": "Textos da campanha e ligação com a tela",
