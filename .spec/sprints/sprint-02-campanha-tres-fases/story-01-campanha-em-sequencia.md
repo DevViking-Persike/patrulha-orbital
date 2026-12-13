@@ -209,6 +209,126 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
 Ligação: `src/main.js` cria `Campaign`; `startMission` chama `campaign.begin(mission)` (botão, gatilho no modo imersivo e entrada em XR; o botão continua a pausa quando `paused`); `render` chama `campaign.settle(mission)` após `mission.step`; `restoreScreen` chama `campaign.restart(mission)`. `updateScreen` foi quebrada em `updateHud` (relógio via `clockText(mission.duration - mission.elapsed)`, pontos via `campaign.total`) e `showOverlay(screenModel(...))`; refaz a tela quando muda `state:status:index`. Na abertura o título e a descrição voltam aos do HTML. `src/scene.js`: o painel 3D usa `mission.duration` (sem `DURATION`) e mostra o nome da fase no título. `jogar/index.html`: `.sector` ganhou `id="sector"` e mostra `SETOR <FASE>`. `README.md` descreve a campanha de três fases.
 Complexidade (antes → depois): `updateScreen` 11 → 4; `render` 15 → 15; `controllers` 14 → 14; `paint` (cena) 59 → 59. Decisão: o texto «Pontuação: N» usa `banked` (total da campanha). QA no navegador fica para o fechamento.
 
+### T05 — Validador recusa fase incompleta sem lançar
+**Depende de:** T04 · **Escopo de escrita:** `src/sim/levels.js`, `test/levels-incomplete.test.js`
+
+Correção do bloqueante 1 da revisão cruzada (rodada 1). `validateLevel` nunca lança: estrutura incompleta vira problema na lista, e as demais regras continuam sendo avaliadas no que for possível.
+- fase sem `formations` (ou que não é lista) → problema com `ondas`;
+- onda sem `objects` (ou que não é lista) → problema com `objetos`;
+- onda sem `at` numérico → problema com `ordem`;
+- objeto que não é lista de três itens, ou com x ou y que não são números finitos → problema com `coordenada`.
+
+**Aceite**
+- [ ] **Dado** uma onda sem `objects` **quando** valido a fase **então** recebo um problema que cita os objetos, sem exceção
+- [ ] **Dado** um objeto sem coordenadas ou com coordenada que não é número **quando** valido **então** recebo um problema que cita a coordenada
+- [ ] **Dado** uma fase sem `formations` **quando** valido **então** recebo um problema que cita as ondas
+- [ ] **Dado** as três fases do jogo **quando** valido **então** a lista continua vazia
+
+**Entradas e saídas** (um teste por linha; fase base `{ duration: 30, formations: [...] }`)
+| Entrada | Saída esperada |
+|---|---|
+| onda `{ at: 1 }` | não lança; 1 problema; o texto contém `objetos` |
+| onda `{ at: 1, objects: 'drone' }` | 1 problema; o texto contém `objetos` |
+| objeto `['rock']` | 1 problema; o texto contém `coordenada` |
+| objeto `['rock', 0]` | 1 problema; o texto contém `coordenada` |
+| objeto `['rock', 'a', 0]` | 1 problema; o texto contém `coordenada` |
+| objeto `['rock', 0, NaN]` | 1 problema; o texto contém `coordenada` |
+| objeto `'rock'` (texto no lugar da lista) | 1 problema; o texto contém `coordenada` |
+| onda `{ objects: [['drone', 0, 0]] }` (sem `at`) | 1 problema; o texto contém `ordem` |
+| fase `{ duration: 30 }` | não lança; 1 problema; o texto contém `ondas` |
+| fase `{ duration: 30, formations: null }` | 1 problema; o texto contém `ondas` |
+| onda `{ at: 1 }` seguida de onda válida com `['asteroide', 0, 0]` | 2 problemas: um com `objetos`, outro com `tipo` |
+| `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T06 — O painel 3D mostra o total da campanha
+**Depende de:** T05 · **Escopo de escrita:** `src/sim/screen.js`, `test/panel.test.js`, `src/scene.js`, `src/main.js`, `src/mission.js`, `src/sim/levels.js`
+
+Correção do bloqueante 3 da revisão cruzada (o painel visível na cabine e no modo imersivo mostrava só os pontos da fase) e da sugestão sobre a identidade da fase inicial.
+
+`src/sim/screen.js` ganha `panelModel(campaign, mission, mode)` (função pura; `mode` é `screen`, `vr` ou `ar`): `{ title, line, hint, score, countdown }`.
+- `title`: `'PATRULHA ORBITAL ◆ '` + nome de `mission.level` em maiúsculas.
+- `score`: `campaign.total(mission)`.
+- `countdown`: segundos restantes arredondados para cima, nunca negativo.
+- `line` e `hint`: conforme a tabela.
+
+Ligação (build na entrega e QA no fechamento): `createScene` recebe a campanha e o painel 3D usa `panelModel`; `src/main.js` passa a campanha. A fase padrão de `Mission` passa a ser o **mesmo objeto** de `LEVELS[0]` (definida num lugar só; `mission.js` continua sem importar `levels.js`).
+
+**Aceite**
+- [ ] **Dado** a fase 2 em jogo com 300 pontos guardados e 100 na fase **quando** leio o painel **então** os pontos valem 400
+- [ ] **Dado** cada situação da campanha e cada modo **quando** leio o painel **então** recebo a linha e a dica da tabela
+- [ ] **Dado** uma missão nova **quando** leio a fase **então** é o mesmo objeto de `LEVELS[0]`
+- [ ] **Dado** a cabine ou o modo imersivo na fase 2 **quando** olho o painel 3D **então** os pontos são os mesmos da telemetria da página (QA)
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| jogando a fase 1, `score` 150, `elapsed` 0, modo `screen` | `title` `'PATRULHA ORBITAL ◆ CINTURÃO DE CÉRBERO'`, `line` `'Atravesse o setor'`, `hint` `'C · alternar cabine / externa'`, `score` 150, `countdown` 45 |
+| jogando a fase 2, `banked` 300, `score` 100, `elapsed` 12.3, modo `vr` | `title` `'PATRULHA ORBITAL ◆ MARÉ DE TÁRTARO'`, `score` 400, `countdown` 48, `hint` `'Analógico · mover   Gatilho · atirar   A · câmera'` |
+| jogando, modo `ar` | `hint` `'Analógico · mover   Gatilho · atirar'` |
+| missão `paused` | `line` `'Pausado'` |
+| missão `ready`, campanha nova | `line` `'Treino de voo'`, `score` 0 |
+| `status` `next` (venceu a fase 1 com 300), modo `vr` | `line` `'Setor livre'`, `hint` `'Gatilho para a próxima fase'`, `score` 300, `title` ainda com `CINTURÃO DE CÉRBERO` |
+| `status` `next`, modo `screen` | `hint` `'Volte ao menu para continuar'` |
+| `status` `retry` na fase 2 com `banked` 300, modo `vr` | `line` `'Escudo esgotado'`, `hint` `'Gatilho para repetir a fase'`, `score` 300 |
+| `status` `complete` com `banked` 1200, modo `ar` | `line` `'Campanha concluída'`, `hint` `'Gatilho para jogar de novo'`, `score` 1200 |
+| `elapsed` maior que `duration` | `countdown` 0 |
+| `new Mission().level` | `strictEqual` a `LEVELS[0]` |
+| `new Mission().level.id` e `.name` | `'cerbero'` e `'Cinturão de Cérbero'` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T07 — Recusa do modo imersivo preserva a campanha
+**Depende de:** T06 · **Escopo de escrita:** `src/sim/immersive.js`, `test/immersive.test.js`, `src/main.js`
+
+Correção do bloqueante 2 da revisão cruzada (se o navegador recusava a sessão depois de uma vitória, a campanha voltava à fase 1) e da sugestão sobre `innerHTML`.
+
+`src/sim/immersive.js` exporta `async function enterImmersive({ request, prepare, start, onEnd })`, sem DOM nem Three.js:
+1. `session = await request()`. Se rejeitar: devolve `{ entered: false, error }` e não chama mais nada.
+2. `await prepare(session)`. Se lançar: chama `session.end()` (ignorando falha dele), não registra o `onEnd`, não chama `start` e devolve `{ entered: false, error, session }`.
+3. Deu certo: registra `session.addEventListener('end', onEnd, { once: true })`, chama `start(session)` e devolve `{ entered: true, session }`.
+A função nunca lança.
+
+Ligação (build na entrega e QA no fechamento), em `src/main.js`:
+- `enterXR` usa `enterImmersive`. Quando `entered` é falso, limpa só o estado imersivo (sessão ativa, modo da cena de volta para tela), mostra a mensagem de erro e **não** mexe na campanha nem na missão. Encerrar uma sessão que chegou a começar continua reiniciando a campanha.
+- Os textos que vêm do modelo de tela entram como texto (`textContent`); só a abertura reaproveita o HTML original da página. A leitura sem uso de `initialEyebrow` sai.
+
+**Aceite**
+- [ ] **Dado** o pedido de sessão recusado **quando** tento entrar no modo imersivo **então** nada mais é chamado e o resultado diz que não entrou
+- [ ] **Dado** a preparação da sessão falhando **quando** tento entrar **então** a sessão é encerrada, o reinício não é registrado e a missão não começa
+- [ ] **Dado** tudo certo **quando** entro **então** o reinício fica registrado para o fim da sessão e a missão começa
+- [ ] **Dado** a fase 1 vencida no navegador **quando** o modo imersivo é recusado **então** «Próxima fase» ainda abre a fase 2 com os pontos guardados (QA)
+
+**Entradas e saídas** (um teste por linha; `request`, `prepare`, `start`, `onEnd` e a sessão são dublês que registram as chamadas)
+| Entrada | Saída esperada |
+|---|---|
+| `request` rejeita com erro `E` | `{ entered: false, error: E }`; `prepare`, `start` e `onEnd` não chamados |
+| `prepare` lança `E` | `entered` false, `error` `E`, `session` é a sessão; `session.end` chamado 1 vez; `start` não chamado; nenhum ouvinte de `end` registrado |
+| `prepare` lança e `session.end()` rejeita | não lança; `entered` false |
+| tudo certo | `{ entered: true, session }`; ordem das chamadas: `request`, `prepare`, registro do ouvinte de `end`, `start` |
+| tudo certo | o ouvinte é registrado para `'end'`, com `onEnd` e a opção `{ once: true }` |
+| tudo certo | `prepare` e `start` recebem a sessão |
+| tudo certo e depois o evento `end` dispara | `onEnd` chamado 1 vez |
+| `request` rejeita | `onEnd` nunca é chamado |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+## Fechamento
+
+### Revisão cruzada — rodada 1
+
+Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo os 22 de caracterização da missão original. Os testes exercitam a entrada e o tempo das ondas (`test/mission-level.test.js:48`), a repetição da fase com pontos guardados (`test/campaign.test.js:71`) e a apresentação do total final no modelo de tela (`test/screen.test.js:79`).
+
+- **Bloqueante — T01, contrato do validador.** Para uma fase de 30 s com uma onda `{at: 1}`, `validateLevel` lança `TypeError` ao iterar sobre `objects` em `src/sim/levels.js:18`. Com `objects: [['rock']]`, devolve `[]` porque a comparação de limites aceita coordenadas ausentes em `src/sim/levels.js:22`. Reproduzido em Node. Os casos inválidos de `test/levels.test.js:65` precisam cobrir estruturas incompletas e exigir a lista de problemas.
+- **Bloqueante — T04, perda de progresso ao tentar entrar em XR.** Se o piloto vencer a fase 1 e o navegador recusar o pedido de sessão em `src/main.js:192`, o tratamento de erro chama `restoreScreen()` em `src/main.js:209`. Esse caminho executa `campaign.restart(mission)` em `src/main.js:182`, apagando os pontos e a fase alcançada mesmo sem ter entrado em XR. O aceite de reinício se aplica à saída de uma sessão. Verificação esperada após a recusa: «Próxima fase» ainda abre a fase 2 com os pontos guardados.
+- **Bloqueante — T04, placar no painel 3D.** O painel visível em XR e na cabine imprime «PONTOS» em `src/scene.js:172` com `mission.score` em `src/scene.js:407`. Ao iniciar a fase 2 depois de guardar 300 pontos, o HUD HTML exibe 300 e o painel 3D exibe 0. O teste de `test/campaign.test.js:105` cobre o cálculo do total. A ligação do painel também precisa consumir esse valor.
+- **Sugestão — T02, identidade da fase inicial.** Alinhar o identificador de `FIRST_LEVEL` em `src/mission.js:15` com `cerbero` em `src/sim/levels.js:11`. Hoje `new Mission().level.id` muda de 1 para `cerbero` ao começar a mesma fase.
+- **Sugestão — T04, simplicidade e segurança estática.** Em `src/main.js:98`, renderizar os nomes e textos do modelo com nós de texto. Os nomes vêm dos dados locais em `src/sim/levels.js:10`, mas o uso de `innerHTML` interpreta marcação como parte do nome. A abertura pode preservar o HTML original. Remover também a leitura sem uso de `initialEyebrow` em `src/main.js:25`.
+
 ## Estado
 <!-- tdd:estado:inicio -->
 ```json
@@ -216,7 +336,7 @@ Complexidade (antes → depois): `updateScreen` 11 → 4; `render` 15 → 15; `c
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-01-campanha-em-sequencia",
-  "status": "em_execucao",
+  "status": "correcao",
   "modo": {
     "valor": "grafo",
     "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
@@ -690,11 +810,9 @@ Complexidade (antes → depois): `updateScreen` 11 → 4; `render` 15 → 15; `c
         "jogar/index.html",
         "README.md"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -747,12 +865,22 @@ Complexidade (antes → depois): `updateScreen` 11 → 4; `render` 15 → 15; `c
           "evidencia": "COMPLEXIDADE: PASS — 18 função(ões) tocada(s), maior=59, teto=10; DÉBITO src/main.js:157 render cc=15 (antes 15, não piorou); DÉBITO src/scene.js:328 paint cc=59 (antes 59, não piorou)",
           "quando": "2026-12-13T04:53:56Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "77 testes verdes, build de conferência ok (exit 0), testes travados intactos; sem comando de lint no projeto",
+          "quando": "2026-12-13T04:55:10Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/screen.test.js": "668ebecbe889ff0c80459e886fa956c254a7eb584f4564d8b3f5875852aca231"
       },
-      "commit": null,
+      "commit": "05e75a1378b9f1b166140aaf4770d7b2bcc9e16d",
       "historico": [
         {
           "no": "red",
@@ -803,16 +931,112 @@ Complexidade (antes → depois): `updateScreen` 11 → 4; `render` 15 → 15; `c
           "evidencia": "COMPLEXIDADE: PASS — 18 função(ões) tocada(s), maior=59, teto=10; DÉBITO src/main.js:157 render cc=15 (antes 15, não piorou); DÉBITO src/scene.js:328 paint cc=59 (antes 59, não piorou)",
           "quando": "2026-12-13T04:53:56Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "77 testes verdes, build de conferência ok (exit 0), testes travados intactos; sem comando de lint no projeto",
+          "quando": "2026-12-13T04:55:10Z",
+          "rodada": 0
         }
       ]
+    },
+    "T05": {
+      "titulo": "Validador recusa fase incompleta sem lançar",
+      "depende_de": [
+        "T04"
+      ],
+      "escopo": [
+        "src/sim/levels.js",
+        "test/levels-incomplete.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T06": {
+      "titulo": "O painel 3D mostra o total da campanha",
+      "depende_de": [
+        "T05"
+      ],
+      "escopo": [
+        "src/sim/screen.js",
+        "test/panel.test.js",
+        "src/scene.js",
+        "src/main.js",
+        "src/mission.js",
+        "src/sim/levels.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T07": {
+      "titulo": "Recusa do modo imersivo preserva a campanha",
+      "depende_de": [
+        "T06"
+      ],
+      "escopo": [
+        "src/sim/immersive.js",
+        "test/immersive.test.js",
+        "src/main.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
     }
   },
   "fechamento": {
-    "rodada": 0,
+    "rodada": 1,
     "pendentes": [],
-    "voltas": {},
-    "nos": {},
-    "historico": []
+    "voltas": {
+      "revisao": 1
+    },
+    "nos": {
+      "revisao": {
+        "no": "revisao",
+        "resultado": "fail",
+        "executor": "codex",
+        "modelo": "gpt-6.2-astra",
+        "fornecedor": "openai",
+        "evidencia": "3 bloqueantes: validateLevel lança ou aceita estruturas incompletas; recusa de sessão XR apaga o progresso; painel 3D omite os pontos acumulados. 2 sugestões em Fechamento. 77 testes passaram.",
+        "quando": "2026-12-13T04:56:14Z",
+        "rodada": 1
+      }
+    },
+    "historico": [
+      {
+        "no": "revisao",
+        "resultado": "fail",
+        "executor": "codex",
+        "modelo": "gpt-6.2-astra",
+        "fornecedor": "openai",
+        "evidencia": "3 bloqueantes: validateLevel lança ou aceita estruturas incompletas; recusa de sessão XR apaga o progresso; painel 3D omite os pontos acumulados. 2 sugestões em Fechamento. 77 testes passaram.",
+        "quando": "2026-12-13T04:56:14Z",
+        "rodada": 1
+      }
+    ]
   },
   "parada": null
 }
