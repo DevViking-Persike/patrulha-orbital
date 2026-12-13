@@ -17,6 +17,7 @@ const TARTARO = { name: 'Tártaro', x: 11, y: -3, mu: 200, soft: 2, radius: 6 };
 const MOON_TIMES = [8, 20, 32, 44, 56];
 const HECATE_MOONS = MOON_TIMES.map((at, i) => {
   const side = i % 2 === 0 ? 1 : -1;
+  // Stryker disable next-line ArithmeticOperator: side vale só +1 ou -1, então 8.5 * side e 8.5 / side dão o mesmo valor
   return { name: `Lua ${i + 1}`, x: 8.5 * side, y: side, mu: 110, soft: 1.5, radius: 2.5, at };
 });
 
@@ -131,6 +132,7 @@ export function validateLevel(level) {
   if (last && last.at > level.duration - END_MARGIN) {
     problems.push(`última onda em ${last.at}s passa do fim permitido (${level.duration - END_MARGIN}s)`);
   }
+  // Stryker disable next-line EqualityOperator: a iteração extra (from == waves.length) tem janela vazia, count 0, e não gera problema
   for (let from = 0; from < waves.length; from++) {
     let count = 0;
     for (let to = from; to < waves.length && waves[to].at - waves[from].at < WINDOW; to++) {

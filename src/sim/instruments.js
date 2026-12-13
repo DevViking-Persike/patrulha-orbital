@@ -26,12 +26,12 @@ function strongest(bodies, point) {
 
 export function gravityReadout(mission) {
   const point = { x: mission.x, y: mission.y, z: PLAYER_Z };
-  const bodies = (mission.bodies ?? []).filter(body => body.active !== false);
+  const bodies = mission.bodies ?? [];
   const pull = pullAt(bodies, point);
   const strength = Math.min(1, Math.hypot(pull.x, pull.y) / STABILIZER / FULL_DRIFT);
   const active = strength >= ACTIVE_FROM;
   const arrow = active ? arrowOf(pull) : '';
-  const name = active ? String(strongest(bodies, point)?.name ?? '').toUpperCase() : '';
+  const name = active ? String(strongest(bodies, point).name ?? '').toUpperCase() : '';
   const text = active ? `${name} ${Math.round(strength * 100)}% ${arrow}` : 'GRAVIDADE —';
   return { active, strength, arrow, name, text };
 }

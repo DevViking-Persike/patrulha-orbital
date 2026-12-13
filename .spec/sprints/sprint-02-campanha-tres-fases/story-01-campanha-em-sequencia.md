@@ -349,7 +349,18 @@ Pedido do dono durante a execução: o piso de mutação passou de 80% para 100%
 | `node --test "test/**/*.test.js"` | 0 falhando |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+Os 45 mutantes vivos do red foram tratados: 39 morrem nos testes de `test/reforco-mutacao.test.js` e seis são equivalentes (nenhum teste distingue a troca do original). Tratamento dos seis:
+
+| Arquivo:linha | Mutador | Decisão | Motivo |
+|---|---|---|---|
+| `src/mission.js:32` (`createPool`) | BooleanLiteral (#23) | `// Stryker disable next-line BooleanLiteral` | `reset()` desativa todo o pool antes de ele ser exposto; o `active` inicial não é observável. Remover o campo mudaria o formato dos itens do pool. |
+| `src/sim/instruments.js:29` (`gravityReadout`) | MethodExpression (#574) | Reescrito: removido o `.filter(body => body.active !== false)` | `pullAt` e `strongest` (via `pullAt`) já ignoram corpos inativos; o filtro era redundante. |
+| `src/sim/instruments.js:29` | ConditionalExpression (#578) | Idem (mesma linha removida) | Mesma redundância do filtro. |
+| `src/sim/instruments.js:34` (`gravityReadout`) | OptionalChaining (#592) | Reescrito: `strongest(...)?.name` virou `strongest(...).name` | Com `active` verdadeiro a força é positiva, logo há um corpo; `strongest` nunca devolve `null` nesse ramo. |
+| `src/sim/levels.js:20` (`HECATE_MOONS`) | ArithmeticOperator (#616) | `// Stryker disable next-line ArithmeticOperator` | `side` vale só +1 ou -1; `8.5 * side` e `8.5 / side` coincidem. A alternativa (ternário com dois literais) piora a leitura. |
+| `src/sim/levels.js:134` (`validateLevel`) | EqualityOperator (#863) | `// Stryker disable next-line EqualityOperator` | A iteração extra (`from === waves.length`) tem janela vazia, contagem 0 e nenhum problema; o resultado não muda. |
+
+Conferência: 224 testes passando; mutação completa + `mutacao_diff.py --base e265093` deu `MUTACAO: PASS — nota 100.0%` (707 mortos, 0 sobreviventes, 0 sem cobertura).
 
 ## Fechamento
 
@@ -1326,11 +1337,9 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "test/immersive.test.js",
         "src/main.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -1383,12 +1392,22 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=17 sobreviventes=0 sem_cobertura=0 outros=0 (rtk proxy node tools/qualidade/mut.mjs --diff; mutacao_diff.py)",
           "quando": "2026-12-13T17:25:36Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes T07 sem alterados; 202 testes verdes; build ok (reports/build); sem lint no projeto; diff dentro do escopo; documentação preenchida",
+          "quando": "2026-12-13T17:26:11Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/immersive.test.js": "8e95d3fca130ba6d15e258ffd552f17a9f83db303df7be54d84e0249dfd07265"
       },
-      "commit": null,
+      "commit": "b5a8afcab18e055653a45cdb93103378c840992e",
       "historico": [
         {
           "no": "red",
@@ -1439,6 +1458,16 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=17 sobreviventes=0 sem_cobertura=0 outros=0 (rtk proxy node tools/qualidade/mut.mjs --diff; mutacao_diff.py)",
           "quando": "2026-12-13T17:25:36Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes T07 sem alterados; 202 testes verdes; build ok (reports/build); sem lint no projeto; diff dentro do escopo; documentação preenchida",
+          "quando": "2026-12-13T17:26:11Z",
+          "rodada": 0
         }
       ]
     },
@@ -1457,15 +1486,121 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/sim/instruments.js",
         "src/sim/immersive.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "Modo reforço T08. node tools/qualidade/mut.mjs completo (adaptador temporário apenas para logs sem TCP) e mutacao_diff.py --base e265093: base 93,74%, 674 mortos, 45 sobreviventes, 0 sem cobertura. Aplicação individual das 45 trocas do relatório em cópia temporária: 39 provocaram ERR_ASSERTION nos 22 novos testes. Seis equivalentes para o green: src/mission.js:32 BooleanLiteral #23, reset desativa o pool antes de expô-lo. src/sim/instruments.js:29 MethodExpression #574 e ConditionalExpression #578, pullAt já ignora inativos e força zero não vence a seleção. instruments.js:34 OptionalChaining #592, leitura ativa exige fonte de força positiva. src/sim/levels.js:20 ArithmeticOperator #616, multiplicar e dividir por ±1 coincidem. levels.js:134 EqualityOperator #863, a iteração adicional tem zero objetos e nenhum diagnóstico. node --test test/reforco-mutacao.test.js: 22/22; suíte completa: 224/224; 13 travas anteriores íntegras; arquivo novo travado.",
+          "quando": "2026-12-13T17:29:14Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Seis equivalentes tratados: mission.js:32 BooleanLiteral e levels.js:20 ArithmeticOperator e levels.js:134 EqualityOperator com Stryker disable; instruments.js:29 (filter removido, mata MethodExpression e ConditionalExpression) e :34 (?. removido) reescritos. node --test test/**/*.test.js -> 224 passando, 0 falhando. mut.mjs completo + mutacao_diff.py --base e265093 -> MUTACAO: PASS nota 100.0% (707 mortos, 0 sobreviventes, 0 sem cobertura). Documentação da T08 preenchida.",
+          "quando": "2026-12-13T17:31:37Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Sem refatoração adicional: o diff da T08 (mission.js, instruments.js, levels.js) já é mínimo. Testes: 224 passando, 0 falhando. Complexidade (cc.mjs nos 3 arquivos do diff, atual e --base HEAD): [] nos dois, nenhuma função acima do teto 10 e nenhuma piorou. Mutação completa + mutacao_diff.py --base e265093: MUTACAO PASS nota 100.0% (707 mortos, 0 sobreviventes, 0 sem cobertura). strongest(...).name é seguro: strongest só é chamado com active=true, o que exige strength>=0.05, logo soma da atração não nula, logo algum corpo ativo tem atração >0 e strongest não devolve null; sem corpo ativo pullAt já pula active===false, a soma é 0 e active=false, então strongest nem é chamado. Três Stryker disable estão documentados na T08.",
+          "quando": "2026-12-13T17:33:49Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 4 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:34:24Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "Medição da SPRINT INTEIRA (--base e265093), não só o diff da task. Comando: rtk proxy node tools/qualidade/mut.mjs (sem --diff; 1m13s; grava reports/mutation/mutation.json) → score total 92.72% (865 mortos, 68 sobreviventes, todos em src/mission.js, nenhum em src/sim/*). Comando: python3 .opennjord/tools/tdd/mutacao_diff.py --base e265093 → 'MUTACAO: PASS — nota 100.0% ≥ piso 100.0%' (mortos=707 sobreviventes=0 sem_cobertura=0 outros=5). Os 68 sobreviventes de src/mission.js (ex.: 292:59, 295:7, 301:9) caem fora das linhas alteradas desde e265093 (hunks de mission.js: 3, 13-21, 32-63, 71-153, 183-200, 222-260).",
+          "quando": "2026-12-13T17:35:46Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/reforco-mutacao.test.js": "29c4723e426a999f1aac3ad4fcc833b787ce96799f55d261dd143ea4f21a3dbb"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "Modo reforço T08. node tools/qualidade/mut.mjs completo (adaptador temporário apenas para logs sem TCP) e mutacao_diff.py --base e265093: base 93,74%, 674 mortos, 45 sobreviventes, 0 sem cobertura. Aplicação individual das 45 trocas do relatório em cópia temporária: 39 provocaram ERR_ASSERTION nos 22 novos testes. Seis equivalentes para o green: src/mission.js:32 BooleanLiteral #23, reset desativa o pool antes de expô-lo. src/sim/instruments.js:29 MethodExpression #574 e ConditionalExpression #578, pullAt já ignora inativos e força zero não vence a seleção. instruments.js:34 OptionalChaining #592, leitura ativa exige fonte de força positiva. src/sim/levels.js:20 ArithmeticOperator #616, multiplicar e dividir por ±1 coincidem. levels.js:134 EqualityOperator #863, a iteração adicional tem zero objetos e nenhum diagnóstico. node --test test/reforco-mutacao.test.js: 22/22; suíte completa: 224/224; 13 travas anteriores íntegras; arquivo novo travado.",
+          "quando": "2026-12-13T17:29:14Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Seis equivalentes tratados: mission.js:32 BooleanLiteral e levels.js:20 ArithmeticOperator e levels.js:134 EqualityOperator com Stryker disable; instruments.js:29 (filter removido, mata MethodExpression e ConditionalExpression) e :34 (?. removido) reescritos. node --test test/**/*.test.js -> 224 passando, 0 falhando. mut.mjs completo + mutacao_diff.py --base e265093 -> MUTACAO: PASS nota 100.0% (707 mortos, 0 sobreviventes, 0 sem cobertura). Documentação da T08 preenchida.",
+          "quando": "2026-12-13T17:31:37Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Sem refatoração adicional: o diff da T08 (mission.js, instruments.js, levels.js) já é mínimo. Testes: 224 passando, 0 falhando. Complexidade (cc.mjs nos 3 arquivos do diff, atual e --base HEAD): [] nos dois, nenhuma função acima do teto 10 e nenhuma piorou. Mutação completa + mutacao_diff.py --base e265093: MUTACAO PASS nota 100.0% (707 mortos, 0 sobreviventes, 0 sem cobertura). strongest(...).name é seguro: strongest só é chamado com active=true, o que exige strength>=0.05, logo soma da atração não nula, logo algum corpo ativo tem atração >0 e strongest não devolve null; sem corpo ativo pullAt já pula active===false, a soma é 0 e active=false, então strongest nem é chamado. Três Stryker disable estão documentados na T08.",
+          "quando": "2026-12-13T17:33:49Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 4 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:34:24Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "Medição da SPRINT INTEIRA (--base e265093), não só o diff da task. Comando: rtk proxy node tools/qualidade/mut.mjs (sem --diff; 1m13s; grava reports/mutation/mutation.json) → score total 92.72% (865 mortos, 68 sobreviventes, todos em src/mission.js, nenhum em src/sim/*). Comando: python3 .opennjord/tools/tdd/mutacao_diff.py --base e265093 → 'MUTACAO: PASS — nota 100.0% ≥ piso 100.0%' (mortos=707 sobreviventes=0 sem_cobertura=0 outros=5). Os 68 sobreviventes de src/mission.js (ex.: 292:59, 295:7, 301:9) caem fora das linhas alteradas desde e265093 (hunks de mission.js: 3, 13-21, 32-63, 71-153, 183-200, 222-260).",
+          "quando": "2026-12-13T17:35:46Z",
+          "rodada": 0
+        }
+      ]
     }
   },
   "fechamento": {

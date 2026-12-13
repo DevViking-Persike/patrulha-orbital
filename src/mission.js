@@ -29,6 +29,7 @@ export function isPickup(kind) {
 }
 
 function createPool(size) {
+  // Stryker disable next-line BooleanLiteral: reset() desativa todo o pool antes de qualquer leitura; o valor inicial de active não é observável
   return Array.from({ length: size }, () => ({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0 }));
 }
 
