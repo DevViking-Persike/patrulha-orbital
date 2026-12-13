@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "limite_voltas": 3,
+  "piso_mutacao": 80,
+  "teto_complexidade": 10,
+  "fontes": [
+    "src/mission.js",
+    "src/sim/**/*.js"
+  ],
+  "testes": [
+    "test/**"
+  ],
+  "comandos": {
+    "teste": "node --test \"test/**/*.test.js\"",
+    "teste_arquivos": "node --test",
+    "build": "npm run build -- --outDir reports/build --emptyOutDir",
+    "lint": "",
+    "complexidade": "node tools/qualidade/cc.mjs",
+    "complexidade_formato": "eslint-json",
+    "mutacao_diff": "node tools/qualidade/mut.mjs --diff",
+    "mutacao_completa": "node tools/qualidade/mut.mjs",
+    "relatorio_mutacao": "reports/mutation/mutation.json"
+  },
+  "executores": {
+    "claude": {
+      "fornecedor": "anthropic",
+      "comando": [
+        "claude",
+        "-p",
+        "{prompt}",
+        "--model",
+        "{modelo}"
+      ]
+    },
+    "codex": {
+      "fornecedor": "openai",
+      "comando": [
+        "codex",
+        "exec",
+        "-m",
+        "{modelo}",
+        "--sandbox",
+        "workspace-write",
+        "-c",
+        "model_reasoning_effort=\"medium\"",
+        "{prompt}"
+      ]
+    },
+    "dsh": {
+      "fornecedor": "deepseek",
+      "comando": [
+        "dsh",
+        "--profile",
+        "headless",
+        "{prompt}"
+      ]
+    },
+    "copilot": {
+      "fornecedor": "modelo",
+      "comando": [
+        "copilot",
+        "-p",
+        "{prompt}",
+        "--model={modelo}"
+      ]
+    },
+    "cursor": {
+      "fornecedor": "modelo",
+      "comando": [
+        "cursor-agent",
+        "-p",
+        "{prompt}",
+        "--model",
+        "{modelo}"
+      ]
+    }
+  },
+  "fornecedores_modelo": {
+    "claude*": "anthropic",
+    "opus*": "anthropic",
+    "sonnet*": "anthropic",
+    "haiku*": "anthropic",
+    "fable*": "anthropic",
+    "gpt*": "openai",
+    "o[0-9]*": "openai",
+    "codex*": "openai",
+    "gemini*": "google",
+    "deepseek*": "deepseek",
+    "grok*": "xai",
+    "composer*": "cursor"
+  },
+  "papeis": {
+    "refinador": {
+      "claude": "opus",
+      "codex": null,
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    },
+    "testador": {
+      "claude": null,
+      "codex": "gpt-6.2-astra",
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    },
+    "implementador": {
+      "claude": "sonnet",
+      "codex": null,
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    },
+    "verificador": {
+      "claude": "haiku",
+      "codex": null,
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    },
+    "revisor": {
+      "claude": "opus",
+      "codex": "gpt-6.2-astra",
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    },
+    "qa": {
+      "claude": "sonnet",
+      "codex": null,
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    },
+    "seguranca": {
+      "claude": "opus",
+      "codex": null,
+      "dsh": null,
+      "copilot": null,
+      "cursor": null
+    }
+  }
+}
