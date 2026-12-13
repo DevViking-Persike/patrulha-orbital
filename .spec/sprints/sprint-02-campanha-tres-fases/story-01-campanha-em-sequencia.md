@@ -419,6 +419,52 @@ Ligação (build na entrega e QA no fechamento), em `src/main.js`: a falha ao in
 - `src/main.js`: `enterXR` já trata `entered: false` para qualquer erro (`clearImmersive` desfaz `scene.setMode`, estado e `dataset.xrMode`; reativa os botões; mostra a mensagem; não toca campanha nem missão). O rótulo do botão na abertura agora é montado com `replaceChildren` (texto + clone da seta original guardada), sem concatenar HTML.
 - Decisão: só o try/catch em torno de `start`; sem teste de unidade para a ligação (conferida pelo build).
 
+### T11 — Reservatório cheio com onda malformada antes não lança
+**Depende de:** T10 · **Escopo de escrita:** `src/sim/levels.js`, `test/levels-pool.test.js`
+
+Correção do bloqueante 1 da revisão cruzada (rodada 3). A janela do reservatório percorre só as ondas-objeto, mas a mensagem lê o instante na lista original: com uma onda nula antes, o validador lança `TypeError` e perde os dois diagnósticos; com o número 7 antes, a mensagem diz `undefineds`.
+
+**Aceite**
+- [ ] **Dado** uma onda nula seguida de ondas que estouram o reservatório **quando** valido **então** recebo os dois problemas (onda e reservatório), sem exceção, e o reservatório cita o instante certo
+- [ ] **Dado** as três fases do jogo **quando** valido **então** a lista continua vazia
+
+**Entradas e saídas** (um teste por linha; fase base `{ duration: 30, formations: [...] }`; "17 objetos em 1 s" = ondas válidas com `at` entre 1 e 1,9 somando 17 objetos `['rock', 0, 0]`)
+| Entrada | Saída esperada |
+|---|---|
+| `[null, …17 objetos em 1 s]` | não lança; 2 problemas: um com `onda`, outro com `reservatório` e `a partir de 1s` |
+| `[7, …17 objetos em 1 s]` | 2 problemas; o do reservatório contém `a partir de 1s` e não contém `undefined` |
+| `[…17 objetos em 1 s]` (sem onda malformada) | 1 problema com `reservatório` e `a partir de 1s` |
+| `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T12 — Falha depois de começar a fase devolve a campanha ao estado anterior
+**Depende de:** T11 · **Escopo de escrita:** `src/sim/campaign.js`, `src/sim/immersive.js`, `test/campaign-rewind.test.js`, `src/main.js`
+
+Correção do bloqueante 2 da revisão cruzada (rodada 3). Ao entrar em XR, `startMission` chama `campaign.begin(mission)` e só depois atualiza a tela. Se a atualização lança, a entrada volta `entered: false`, mas a fase 2 já está em andamento sem o piloto acionar «Próxima fase».
+
+- `Campaign.snapshot()` devolve `{ index, banked, status }`. `Campaign.rewind(mission, saved)` restaura esses três campos e põe a missão em `'ready'` na fase restaurada (`mission.reset('ready', this.level)`).
+- `enterImmersive` aceita `undo` opcional: se `start(session)` lançar, chama `undo()` antes de encerrar a sessão (a remoção do ouvinte e o retorno `{ entered: false, error, session }` continuam como na T10).
+- Ligação em `src/main.js` (build na entrega e QA no fechamento): `enterXR` tira `campaign.snapshot()` antes de pedir a sessão e passa `undo: () => campaign.rewind(mission, saved)`, seguido de atualizar a tela.
+
+**Aceite**
+- [ ] **Dado** a fase 1 vencida com 300 pontos **quando** a entrada em XR falha depois de começar a fase 2 **então** a campanha volta a «Próxima fase» com os 300 pontos e a missão não está em andamento
+- [ ] **Dado** uma falha em `start` **quando** tento entrar **então** `undo` é chamado uma vez, antes de `session.end`
+
+**Entradas e saídas** (um teste por linha; `Campaign` e `Mission` reais; dublês de sessão que registram a ordem das chamadas)
+| Entrada | Saída esperada |
+|---|---|
+| campanha nova; `snapshot()` | `{ index: 0, banked: 0, status: 'ready' }` |
+| fase 1 vencida com 300 (`settle`); `s = snapshot()`; `begin(mission)`; `rewind(mission, s)` | `status` `'next'`, `index` 1, `banked` 300, `total(mission)` 300 |
+| o mesmo caso | `mission.state` `'ready'` e `mission.level` igual a `campaign.level` |
+| `start` lança e `undo` registrado | ordem das chamadas: `undo`, depois `session.end` |
+| `start` lança sem `undo` | não lança; `{ entered: false }` como na T10 |
+| `start` não lança | `undo` não é chamado |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
 ## Fechamento
 
 ### Revisão cruzada — rodada 1
@@ -438,6 +484,13 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
 - **Bloqueante — T05.** O validador exige coordenadas finitas em `src/sim/levels.js:31`, mas também precisa exigir uma lista de exatamente três itens. Em Node, uma onda com `objects: [['rock', 0, 0, 9]]` devolveu `[]`; com `objects: [{'0':'rock','1':0,'2':0}]`, a desestruturação em `src/sim/levels.js:36` lançou `TypeError`. Uma onda nula em `formations: [null]` também lançou ao ler `wave.at` em `src/sim/levels.js:57`. Os casos em `test/levels-incomplete.test.js:28` precisam abranger essas formas e verificar que a validação continua na onda seguinte.
 - **Bloqueante — T07.** Se `start(session)` lança em `src/sim/immersive.js:15`, a promessa de entrada rejeita depois de instalar o ouvinte de encerramento. Reproduzido com uma sessão de teste: após a rejeição, o evento `end` chamou `onEnd` uma vez. Na integração, isso pula a reativação dos botões em `src/main.js:241` e permite que `restoreScreen` reinicie a campanha em `src/main.js:206`. O dublê em `test/immersive.test.js:20` precisa cobrir falha nessa etapa e verificar retorno de erro, limpeza da sessão e preservação da campanha.
 - **Sugestão — T07, simplicidade e segurança estática.** A abertura ainda concatena `model.action` com HTML em `src/main.js:116`. O rótulo atual é fixo. Guardar o conteúdo original do botão, como já se faz para o título, ou montar a seta com um nó permite tratar também esse rótulo como texto.
+
+### Revisão cruzada — rodada 3
+
+Codex revisou o fechamento de T01–T10 após as correções da rodada 2. Os 235 testes passaram. A T09 passou a verificar a forma da tupla em `src/sim/levels.js:31`. A T10 remove o ouvinte antes de encerrar a sessão em `src/sim/immersive.js:18`, e o teste em `test/immersive-start.test.js:44` confirma que o encerramento deixa de chamar o reinício. O botão de abertura usa texto e reaproveita a seta em `src/main.js:117`, atendendo à sugestão de simplicidade e segurança estática.
+
+- **Bloqueante — T09.** A janela do reservatório percorre a lista filtrada em `src/sim/levels.js:145`, mas o diagnóstico lê a lista original em `src/sim/levels.js:151`. Reproduzido em Node com uma onda nula seguida de 17 objetos válidos em 1 s. O acesso a `null.at` lança `TypeError` e descarta ambos os diagnósticos. Com o número 7 no lugar de nulo, o diagnóstico informa `undefineds`. O teste em `test/levels-shape.test.js:32` cobre a continuação após uma onda nula para tipo desconhecido. O caso de reservatório precisa exigir os dois problemas e o instante de 1 s.
+- **Bloqueante — T10.** Em `src/main.js:70`, a campanha começa a fase antes da atualização de tela em `src/main.js:72`. Se essa atualização lançar, o caminho de erro em `src/main.js:237` limpa a sessão e deixa a missão em andamento. Simulei essa sequência em Node com `Campaign`, `Mission` e `enterImmersive`: após vencer a fase 1 com 300 pontos, a tentativa retornou `entered: false`, mas a campanha passou de `next` para `playing` e a missão de `won` para `running`. O saldo foi preservado, porém a fase 2 começou sem o piloto acionar «Próxima fase». O dublê em `test/immersive-start.test.js:18` lança antes de qualquer alteração. O caso de regressão precisa simular a falha após a alteração e verificar o estado anterior da missão e da campanha.
 
 ## Estado
 <!-- tdd:estado:inicio -->
@@ -506,6 +559,25 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "T08",
         "T09",
         "T10"
+      ]
+    },
+    {
+      "por": "Victor Persike, no chat: \"Aprovar todas\" (aprovação permanente desta sprint para correções da revisão que não mudam o aceite; T11 e T12, revisão rodada 3)",
+      "quando": "2026-12-13T17:51:26Z",
+      "de": "correcao",
+      "tasks": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11",
+        "T12"
       ]
     }
   ],
@@ -1888,11 +1960,9 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "test/immersive-start.test.js",
         "src/main.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -1945,12 +2015,22 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=7 sobreviventes=0 sem_cobertura=0 outros=0 | mut.mjs --diff: src/sim/immersive.js 22 mutantes, 22 mortos, 0 sobreviventes",
           "quando": "2026-12-13T17:48:30Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 235 testes verdes; build em reports/build ok; sem lint no projeto",
+          "quando": "2026-12-13T17:49:05Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/immersive-start.test.js": "9d04f40183f5c2ab5c330e2e5a3036990d34f4b7688988e1c2eadc6bda5b5428"
       },
-      "commit": null,
+      "commit": "64485ab88c4a309cb739f8d598b5af52af768305",
       "historico": [
         {
           "no": "red",
@@ -2001,15 +2081,67 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=7 sobreviventes=0 sem_cobertura=0 outros=0 | mut.mjs --diff: src/sim/immersive.js 22 mutantes, 22 mortos, 0 sobreviventes",
           "quando": "2026-12-13T17:48:30Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 235 testes verdes; build em reports/build ok; sem lint no projeto",
+          "quando": "2026-12-13T17:49:05Z",
+          "rodada": 0
         }
       ]
+    },
+    "T11": {
+      "titulo": "Reservatório cheio com onda malformada antes não lança",
+      "depende_de": [
+        "T10"
+      ],
+      "escopo": [
+        "src/sim/levels.js",
+        "test/levels-pool.test.js"
+      ],
+      "status": "em_execucao",
+      "rodada": 0,
+      "pendentes": [
+        "red"
+      ],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T12": {
+      "titulo": "Falha depois de começar a fase devolve a campanha ao estado anterior",
+      "depende_de": [
+        "T11"
+      ],
+      "escopo": [
+        "src/sim/campaign.js",
+        "src/sim/immersive.js",
+        "test/campaign-rewind.test.js",
+        "src/main.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
     }
   },
   "fechamento": {
-    "rodada": 2,
+    "rodada": 3,
     "pendentes": [],
     "voltas": {
-      "revisao": 2
+      "revisao": 3
     },
     "nos": {
       "revisao": {
@@ -2018,9 +2150,9 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "executor": "codex",
         "modelo": "gpt-6.2-astra",
         "fornecedor": "openai",
-        "evidencia": "2 bloqueantes reproduzidos em Node: validateLevel aceita tupla longa e lança com objeto indexado ou onda nula; falha em start rejeita a entrada XR e mantém o ouvinte que reinicia a campanha. 224 testes passaram. 1 sugestão sobre o botão de abertura.",
-        "quando": "2026-12-13T17:37:25Z",
-        "rodada": 2
+        "evidencia": "2 bloqueantes reproduzidos em Node. T09 lança TypeError ao diagnosticar reservatório cheio após onda nula. T10 deixa a fase 2 em andamento se a atualização de tela falhar após campaign.begin na entrada XR. Os 235 testes passaram. Evidências em Fechamento, rodada 3.",
+        "quando": "2026-12-13T17:50:01Z",
+        "rodada": 3
       }
     },
     "historico": [
@@ -2043,6 +2175,16 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "evidencia": "2 bloqueantes reproduzidos em Node: validateLevel aceita tupla longa e lança com objeto indexado ou onda nula; falha em start rejeita a entrada XR e mantém o ouvinte que reinicia a campanha. 224 testes passaram. 1 sugestão sobre o botão de abertura.",
         "quando": "2026-12-13T17:37:25Z",
         "rodada": 2
+      },
+      {
+        "no": "revisao",
+        "resultado": "fail",
+        "executor": "codex",
+        "modelo": "gpt-6.2-astra",
+        "fornecedor": "openai",
+        "evidencia": "2 bloqueantes reproduzidos em Node. T09 lança TypeError ao diagnosticar reservatório cheio após onda nula. T10 deixa a fase 2 em andamento se a atualização de tela falhar após campaign.begin na entrada XR. Os 235 testes passaram. Evidências em Fechamento, rodada 3.",
+        "quando": "2026-12-13T17:50:01Z",
+        "rodada": 3
       }
     ]
   },
