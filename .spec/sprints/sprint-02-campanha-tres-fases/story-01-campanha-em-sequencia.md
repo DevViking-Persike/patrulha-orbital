@@ -317,6 +317,31 @@ Ligação (build na entrega e QA no fechamento), em `src/main.js`:
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
 
+### T08 — Mutação em 100% em tudo que a sprint mudou
+**Depende de:** T07 · **Escopo de escrita:** `test/reforco-mutacao.test.js`, `src/mission.js`, `src/sim/levels.js`, `src/sim/campaign.js`, `src/sim/screen.js`, `src/sim/gravity.js`, `src/sim/instruments.js`, `src/sim/immersive.js`
+
+Pedido do dono durante a execução: o piso de mutação passou de 80% para 100% (`piso_mutacao` em `.spec/tdd/config.json`). As tasks seguintes já são cobradas em 100% nas linhas que alteram. Esta task cobre o que foi entregue antes da mudança: T01 a T04 desta story e T01 a T06 da story 02, que passaram com notas entre 80% e 98,5%.
+
+**Como esta task anda na esteira (difere de uma task comum):**
+- **red** trabalha como no "Modo reforço" da skill `tdd-red`: roda a mutação completa (`node tools/qualidade/mut.mjs`, sem `--diff`), lista os mutantes vivos nas linhas que a sprint mudou (`python3 .opennjord/tools/tdd/mutacao_diff.py --base e265093`) e escreve em `test/reforco-mutacao.test.js` um teste que **passa no código atual** e falha com a troca de cada mutante (conferido aplicando a troca à mão e desfazendo). Testes já existentes não são editados.
+- **green** só age sobre o mutante que nenhum teste consegue matar porque a troca não muda o comportamento (equivalente): reescreve o trecho sem a redundância ou, quando a reescrita piora a leitura, marca a linha com `// Stryker disable next-line <Mutador>: <motivo>`. Cada marcação entra na Documentação com o motivo.
+- **mutacao** mede a sprint inteira, não só o diff da task: `node tools/qualidade/mut.mjs` e depois `python3 .opennjord/tools/tdd/mutacao_diff.py --base e265093`.
+
+**Aceite**
+- [ ] **Dado** o código ao fim da T07 **quando** rodo a mutação completa e julgo as linhas mudadas desde `e265093` **então** a nota é 100% (nenhum sobrevivente, nenhum sem cobertura)
+- [ ] **Dado** um mutante marcado como equivalente **quando** leio a Documentação **então** encontro o arquivo, a linha, o mutador e o motivo
+- [ ] **Dado** a suíte inteira **quando** rodo os testes **então** todos passam, e os testes travados das outras tasks seguem intactos
+
+**Entradas e saídas**
+| Entrada | Saída esperada |
+|---|---|
+| `node tools/qualidade/mut.mjs` e `mutacao_diff.py --base e265093` | `MUTACAO: PASS — nota 100.0%`, sobreviventes 0, sem cobertura 0 |
+| cada mutante vivo antes desta task | morto por um teste de `test/reforco-mutacao.test.js` ou registrado como equivalente na Documentação |
+| `node --test "test/**/*.test.js"` | 0 falhando |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
 ## Fechamento
 
 ### Revisão cruzada — rodada 1
@@ -336,7 +361,7 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-01-campanha-em-sequencia",
-  "status": "correcao",
+  "status": "em_execucao",
   "modo": {
     "valor": "grafo",
     "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
@@ -364,6 +389,21 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "T02",
         "T03",
         "T04"
+      ]
+    },
+    {
+      "por": "Victor Persike, no chat: \"Pode seguir com os testes\" (T05 a T07, correções da revisão) e \"e vamos deixar em 100%\" (T08, piso de mutação 100%)",
+      "quando": "2026-12-13T17:08:23Z",
+      "de": "correcao",
+      "tasks": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08"
       ]
     }
   ],
@@ -953,9 +993,11 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/sim/levels.js",
         "test/levels-incomplete.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "red"
+      ],
       "voltas": {},
       "reforco": false,
       "nos": {},
@@ -995,6 +1037,31 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/sim/immersive.js",
         "test/immersive.test.js",
         "src/main.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T08": {
+      "titulo": "Mutação em 100% em tudo que a sprint mudou",
+      "depende_de": [
+        "T07"
+      ],
+      "escopo": [
+        "test/reforco-mutacao.test.js",
+        "src/mission.js",
+        "src/sim/levels.js",
+        "src/sim/campaign.js",
+        "src/sim/screen.js",
+        "src/sim/gravity.js",
+        "src/sim/instruments.js",
+        "src/sim/immersive.js"
       ],
       "status": "pendente",
       "rodada": 0,

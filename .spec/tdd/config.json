@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "limite_voltas": 3,
-  "piso_mutacao": 80,
+  "piso_mutacao": 100,
   "teto_complexidade": 10,
   "fontes": [
     "src/mission.js",
