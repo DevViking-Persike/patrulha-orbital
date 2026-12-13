@@ -265,8 +265,17 @@ Ligação (build na entrega e QA no fechamento):
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-02-gravidade",
-  "status": "refinamento",
-  "modo": null,
+  "status": "aprovada",
+  "modo": {
+    "valor": "grafo",
+    "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
+    "criterios": [
+      "G1"
+    ],
+    "por": "esteira-tdd",
+    "quando": "2026-12-13T04:36:10Z",
+    "trocado_de": null
+  },
   "publicada": false,
   "limite_voltas": 3,
   "toca": {
@@ -274,7 +283,21 @@ Ligação (build na entrega e QA no fechamento):
     "auth": false,
     "dados": false
   },
-  "aprovacoes": [],
+  "aprovacoes": [
+    {
+      "por": "Victor Persike",
+      "quando": "2026-12-13T04:36:04Z",
+      "de": "refinamento",
+      "tasks": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06"
+      ]
+    }
+  ],
   "tasks": {
     "T01": {
       "titulo": "Campo gravitacional",

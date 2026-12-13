@@ -205,16 +205,37 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-01-campanha-em-sequencia",
-  "status": "refinamento",
-  "modo": null,
-  "publicada": false,
+  "status": "em_execucao",
+  "modo": {
+    "valor": "grafo",
+    "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
+    "criterios": [
+      "G1"
+    ],
+    "por": "esteira-tdd",
+    "quando": "2026-12-13T04:36:10Z",
+    "trocado_de": null
+  },
+  "publicada": true,
   "limite_voltas": 3,
   "toca": {
     "tela": true,
     "auth": false,
     "dados": false
   },
-  "aprovacoes": [],
+  "aprovacoes": [
+    {
+      "por": "Victor Persike",
+      "quando": "2026-12-13T04:36:04Z",
+      "de": "refinamento",
+      "tasks": [
+        "T01",
+        "T02",
+        "T03",
+        "T04"
+      ]
+    }
+  ],
   "tasks": {
     "T01": {
       "titulo": "Fases como dados e validador de fase",
@@ -225,9 +246,11 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "src/levels/fase-3.json",
         "test/levels.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "red"
+      ],
       "voltas": {},
       "reforco": false,
       "nos": {},
