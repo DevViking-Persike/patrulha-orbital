@@ -1,5 +1,7 @@
 import './style.css';
-import { DURATION, Mission } from './mission.js';
+import { Mission } from './mission.js';
+import { Campaign } from './sim/campaign.js';
+import { clockText, screenModel } from './sim/screen.js';
 import { createScene, loadFlightModels } from './scene.js';
 
 const view = document.querySelector('#view');
@@ -17,23 +19,25 @@ const vr = document.querySelector('#vr');
 const ar = document.querySelector('#ar');
 const score = document.querySelector('#score');
 const clock = document.querySelector('#time');
+const sector = document.querySelector('#sector');
 const shield = document.querySelector('#shield');
 const initialTitle = title.innerHTML;
 const initialEyebrow = eyebrow.innerHTML;
-const initialDescription = description.textContent;
+const initialDescription = description.innerHTML;
 const keys = new Set();
 const flightKeys = new Set([
   'KeyA', 'KeyD', 'KeyS', 'KeyW', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'Space', 'ShiftLeft', 'ShiftRight',
 ]);
 const mission = new Mission();
+const campaign = new Campaign();
 let activeSession = null;
 let requesting = false;
 let previousTime;
 let lastTrigger = false;
 let lastViewButton = false;
 let pilotView = 'exterior';
-let lastState;
+let lastScreen;
 let displayKey;
 let scene;
 
@@ -60,7 +64,7 @@ function toggleView() {
 }
 
 function startMission() {
-  mission.reset();
+  campaign.begin(mission);
   previousTime = undefined;
   updateScreen();
 }
@@ -77,46 +81,41 @@ function togglePause() {
   updateScreen();
 }
 
+function updateHud() {
+  const time = clockText(mission.duration - mission.elapsed);
+  const total = campaign.total(mission);
+  const key = `${time}:${mission.shield}:${total}`;
+  if (displayKey === key) return;
+  displayKey = key;
+  clock.textContent = time;
+  score.textContent = String(total).padStart(4, '0');
+  shield.setAttribute('aria-valuenow', String(mission.shield));
+  [...shield.children].forEach((segment, index) => segment.classList.toggle('empty', index >= mission.shield));
+}
+
+function showOverlay(model) {
+  const opening = model.title === null;
+  eyebrow.innerHTML = model.eyebrow.replace('◆', '<span>◆</span>');
+  title.innerHTML = model.title ?? initialTitle;
+  description.innerHTML = model.description ?? initialDescription;
+  start.innerHTML = model.action + (opening ? ' <span aria-hidden="true">↗</span>' : '');
+  if (!opening && !activeSession) start.focus({ preventScroll: true });
+}
+
 function updateScreen() {
-  const remaining = Math.ceil(DURATION - mission.elapsed);
-  const key = `${remaining}:${mission.shield}:${mission.score}`;
-  if (displayKey !== key) {
-    displayKey = key;
-    clock.textContent = `00:${String(remaining).padStart(2, '0')}`;
-    score.textContent = String(mission.score).padStart(4, '0');
-    shield.setAttribute('aria-valuenow', String(mission.shield));
-    [...shield.children].forEach((segment, index) => segment.classList.toggle('empty', index >= mission.shield));
-  }
-  if (lastState === mission.state) return;
-  lastState = mission.state;
-  stage.dataset.state = lastState;
-  const running = lastState === 'running';
+  updateHud();
+  const key = `${mission.state}:${campaign.status}:${campaign.index}`;
+  if (lastScreen === key) return;
+  lastScreen = key;
+  stage.dataset.state = mission.state;
+  sector.lastChild.textContent = ` SETOR ${campaign.level.name.toUpperCase()}`;
+  const running = mission.state === 'running';
   overlay.hidden = running;
   pauseButton.hidden = !running;
   viewToggle.hidden = !running;
   stage.classList.toggle('running', running);
-  if (running) {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    return;
-  }
-  if (lastState === 'ready') {
-    title.innerHTML = initialTitle;
-    eyebrow.innerHTML = initialEyebrow;
-    description.textContent = initialDescription;
-    start.innerHTML = 'Iniciar missão <span aria-hidden="true">↗</span>';
-  } else if (lastState === 'paused') {
-    title.textContent = 'Pausado';
-    eyebrow.textContent = 'MISSÃO 01';
-    description.textContent = 'Pressione Esc ou continue quando estiver pronto.';
-    start.textContent = 'Continuar';
-    if (!activeSession) start.focus({ preventScroll: true });
-  } else {
-    title.textContent = lastState === 'won' ? 'Setor livre' : 'Escudo esgotado';
-    eyebrow.textContent = lastState === 'won' ? 'MISSÃO CONCLUÍDA' : 'MISSÃO INTERROMPIDA';
-    description.textContent = `Pontuação final: ${mission.score}.`;
-    start.textContent = 'Jogar de novo';
-    if (!activeSession) start.focus({ preventScroll: true });
-  }
+  if (!running) return showOverlay(screenModel(campaign, mission));
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
 function down(...codes) {
@@ -168,6 +167,7 @@ function render(time, frame) {
   if (session && finished && input.fire && !lastTrigger) startMission();
   lastTrigger = input.fire;
   mission.step(dt, input);
+  campaign.settle(mission);
   updateScreen();
   scene.paint(time);
 }
@@ -179,7 +179,7 @@ function restoreScreen() {
   lastViewButton = false;
   delete stage.dataset.xrMode;
   scene.setMode('screen');
-  mission.reset('ready');
+  campaign.restart(mission);
   updateScreen();
 }
 

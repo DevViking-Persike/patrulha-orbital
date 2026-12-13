@@ -1,6 +1,6 @@
 # Patrulha Orbital
 
-Uma missão de 45 segundos para desviar de destroços, derrubar drones e atravessar o setor com escudo. Cada drone vale 100 pontos. A Interceptora e a cabine são modelos originais do Blender compartilhados pelas duas edições. Na cabine, o sonar à esquerda destaca um objeto na trajetória atual e estima o tempo até a colisão. O painel central mostra a missão e o escudo. A tela de armas à direita mostra a arma equipada, a munição e as cápsulas à frente. As chaves, seletores e teclas modelados compõem o painel visual.
+Uma campanha de três fases (Cinturão de Cérbero, Maré de Tártaro e Luas de Hécate, com 45, 60 e 75 segundos) para desviar de destroços, derrubar drones e atravessar cada setor com escudo. Vencer uma fase abre a seguinte; perder permite repetir a mesma fase, e os pontos das fases vencidas ficam guardados no total. Cada drone vale 100 pontos. A Interceptora e a cabine são modelos originais do Blender compartilhados pelas duas edições. Na cabine, o sonar à esquerda destaca um objeto na trajetória atual e estima o tempo até a colisão. O painel central mostra a missão e o escudo. A tela de armas à direita mostra a arma equipada, a munição e as cápsulas à frente. As chaves, seletores e teclas modelados compõem o painel visual.
 
 ## Armas coletáveis
 

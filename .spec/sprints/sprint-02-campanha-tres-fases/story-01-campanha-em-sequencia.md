@@ -205,6 +205,9 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/sim/screen.js` (puro, sem DOM): `clockText(seconds)` (`mm:ss`, arredonda para cima, nunca negativo), `missionLabel(level)` (`MISSÃO 0N`) e `screenModel(campaign, mission)` → `{ eyebrow, title, description, action }`. Escolhe o texto por `campaign.status` (`next`/`retry`/`complete`, uma função pequena por caso) e, fora deles, por `mission.state` (`paused` ou abertura, com `title`/`description` `null`). Complexidade máxima 3.
+Ligação: `src/main.js` cria `Campaign`; `startMission` chama `campaign.begin(mission)` (botão, gatilho no modo imersivo e entrada em XR; o botão continua a pausa quando `paused`); `render` chama `campaign.settle(mission)` após `mission.step`; `restoreScreen` chama `campaign.restart(mission)`. `updateScreen` foi quebrada em `updateHud` (relógio via `clockText(mission.duration - mission.elapsed)`, pontos via `campaign.total`) e `showOverlay(screenModel(...))`; refaz a tela quando muda `state:status:index`. Na abertura o título e a descrição voltam aos do HTML. `src/scene.js`: o painel 3D usa `mission.duration` (sem `DURATION`) e mostra o nome da fase no título. `jogar/index.html`: `.sector` ganhou `id="sector"` e mostra `SETOR <FASE>`. `README.md` descreve a campanha de três fases.
+Complexidade (antes → depois): `updateScreen` 11 → 4; `render` 15 → 15; `controllers` 14 → 14; `paint` (cena) 59 → 59. Decisão: o texto «Pontuação: N» usa `banked` (total da campanha). QA no navegador fica para o fechamento.
 
 ## Estado
 <!-- tdd:estado:inicio -->
@@ -540,11 +543,9 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "src/sim/campaign.js",
         "test/campaign.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -597,12 +598,22 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 80.0% (mortos=47 sobreviventes=0 sem_cobertura=0 outros=0)",
           "quando": "2026-12-13T04:47:49Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 65 testes verdes; build ok (sem lint no projeto); diff dentro do escopo; documentação preenchida",
+          "quando": "2026-12-13T04:48:40Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/campaign.test.js": "166cd074dc6df269a314189071fdd87f61fde96e053464f87c3a2fecaf3cb602"
       },
-      "commit": null,
+      "commit": "20138ba7a42b0355fc3bbcfc75d864dcd6f46818",
       "historico": [
         {
           "no": "red",
@@ -653,6 +664,16 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 80.0% (mortos=47 sobreviventes=0 sem_cobertura=0 outros=0)",
           "quando": "2026-12-13T04:47:49Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 65 testes verdes; build ok (sem lint no projeto); diff dentro do escopo; documentação preenchida",
+          "quando": "2026-12-13T04:48:40Z",
+          "rodada": 0
         }
       ]
     },
@@ -669,15 +690,121 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
         "jogar/index.html",
         "README.md"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/screen.test.js → 12 testes novos falharam por ERR_ASSERTION, um por linha da tabela. clockText(59.2) retornou undefined e o esperado era 01:00. node --test \"test/**/*.test.js\" → 65 anteriores passaram e somente os 12 novos falharam. test/screen.test.js travado.",
+          "quando": "2026-12-13T04:49:36Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test 'test/**/*.test.js' -> 77 passando, 0 falhando; npm run build -- --outDir reports/build --emptyOutDir -> ok; cc: updateScreen 11->4, render 15->15, controllers 14->14, paint 59->59",
+          "quando": "2026-12-13T04:51:40Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test: 77 passando, 0 falhando; npm run build -- --outDir reports/build --emptyOutDir: built in 17.70s, verde. Refatorei só a duplicacao do eyebrow em src/sim/screen.js (helper levelEyebrow). cc.mjs (atual vs --base HEAD): updateScreen 11->4, showOverlay 6, screen.js max 3; render 15->15, controllers 14->14, paint(scene) 59->59 (nao pioraram). Maior complexidade tocada = 6 (showOverlay).",
+          "quando": "2026-12-13T04:53:14Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 80.0% | mortos=48 sobreviventes=0 sem_cobertura=0 outros=0 (mut.mjs --diff: src/sim/screen.js, 48 mutantes)",
+          "quando": "2026-12-13T04:53:53Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 18 função(ões) tocada(s), maior=59, teto=10; DÉBITO src/main.js:157 render cc=15 (antes 15, não piorou); DÉBITO src/scene.js:328 paint cc=59 (antes 59, não piorou)",
+          "quando": "2026-12-13T04:53:56Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/screen.test.js": "668ebecbe889ff0c80459e886fa956c254a7eb584f4564d8b3f5875852aca231"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/screen.test.js → 12 testes novos falharam por ERR_ASSERTION, um por linha da tabela. clockText(59.2) retornou undefined e o esperado era 01:00. node --test \"test/**/*.test.js\" → 65 anteriores passaram e somente os 12 novos falharam. test/screen.test.js travado.",
+          "quando": "2026-12-13T04:49:36Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test 'test/**/*.test.js' -> 77 passando, 0 falhando; npm run build -- --outDir reports/build --emptyOutDir -> ok; cc: updateScreen 11->4, render 15->15, controllers 14->14, paint 59->59",
+          "quando": "2026-12-13T04:51:40Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test: 77 passando, 0 falhando; npm run build -- --outDir reports/build --emptyOutDir: built in 17.70s, verde. Refatorei só a duplicacao do eyebrow em src/sim/screen.js (helper levelEyebrow). cc.mjs (atual vs --base HEAD): updateScreen 11->4, showOverlay 6, screen.js max 3; render 15->15, controllers 14->14, paint(scene) 59->59 (nao pioraram). Maior complexidade tocada = 6 (showOverlay).",
+          "quando": "2026-12-13T04:53:14Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 80.0% | mortos=48 sobreviventes=0 sem_cobertura=0 outros=0 (mut.mjs --diff: src/sim/screen.js, 48 mutantes)",
+          "quando": "2026-12-13T04:53:53Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 18 função(ões) tocada(s), maior=59, teto=10; DÉBITO src/main.js:157 render cc=15 (antes 15, não piorou); DÉBITO src/scene.js:328 paint cc=59 (antes 59, não piorou)",
+          "quando": "2026-12-13T04:53:56Z",
+          "rodada": 0
+        }
+      ]
     }
   },
   "fechamento": {

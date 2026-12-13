@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DURATION, MAX_SHIELD, PLAYER_Z, isPickup } from './mission.js';
+import { MAX_SHIELD, PLAYER_Z, isPickup } from './mission.js';
 import { WEAPON_COLOR, makeCabinInstruments } from './cabin-instruments.js';
 
 const GREEN = 0xb9ff78;
@@ -399,12 +399,12 @@ export function createScene(container, mission, models) {
       }
       const completed = mission.state === 'won' || mission.state === 'lost';
       const line = { running: 'Atravesse o setor', won: 'Missão concluída', lost: 'Escudo esgotado', paused: 'Pausado' }[mission.state] || 'Treino de voo';
-      hud.paint('PATRULHA ORBITAL', line,
+      hud.paint(`PATRULHA ORBITAL ◆ ${mission.level.name.toUpperCase()}`, line,
         completed ? (mode === 'screen' ? 'Volte ao menu para jogar de novo' : 'Gatilho para jogar de novo')
           : mode === 'screen' ? 'C · alternar cabine / externa'
             : mode === 'ar' ? 'Analógico · mover   Gatilho · atirar'
               : 'Analógico · mover   Gatilho · atirar   A · câmera',
-        mission.shield, Math.ceil(DURATION - mission.elapsed), mission.score, mission.dodgeCooldown > 0);
+        mission.shield, Math.max(0, Math.ceil(mission.duration - mission.elapsed)), mission.score, mission.dodgeCooldown > 0);
     }
     renderer.render(scene, camera);
   }
