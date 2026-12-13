@@ -371,6 +371,11 @@ Correção do bloqueante 1 da revisão cruzada (rodada 2). A T05 pedia "lista de
 - Onda que não é objeto (`null`, número, texto) → um problema com `onda`; a validação continua nas ondas seguintes.
 - `validateLevel` nunca lança.
 
+**Aceite**
+- [ ] **Dado** um objeto que não é lista de três itens **quando** valido a fase **então** recebo um problema que cita a coordenada, sem exceção
+- [ ] **Dado** uma onda nula ou que não é objeto **quando** valido **então** recebo um problema que cita a onda e as ondas seguintes continuam sendo validadas
+- [ ] **Dado** as três fases do jogo **quando** valido **então** a lista continua vazia
+
 **Entradas e saídas** (um teste por linha; fase base `{ duration: 30, formations: [...] }`)
 | Entrada | Saída esperada |
 |---|---|
@@ -383,7 +388,9 @@ Correção do bloqueante 1 da revisão cruzada (rodada 2). A T05 pedia "lista de
 | `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+**O que mudou** (`src/sim/levels.js`): `hasCoordinates` agora exige lista (`Array.isArray`) de exatamente três itens com x e y finitos; objeto nulo, objeto com índices numéricos ou lista de quatro itens geram o problema de `coordenada`. Nova `isWave`: onda que não é objeto (`null`, número, texto) gera «onda N inválida: não é um objeto» e `waveProblems` segue para as ondas seguintes. `outOfOrder` lê a onda anterior com `?.` e `validateLevel` usa só as ondas-objeto (`shaped`) para a última onda e a janela de reservatório, então nunca lança.
+**Como usar:** `validateLevel(fase)` devolve a lista de problemas; as três fases do jogo continuam com `[]`.
+**Decisões:** só o que os testes exigem; complexidade máxima 9 (`validateLevel`).
 
 ### T10 — Falha ao iniciar a missão no modo imersivo é tratada
 **Depende de:** T09 · **Escopo de escrita:** `src/sim/immersive.js`, `test/immersive-start.test.js`, `src/main.js`
@@ -393,6 +400,10 @@ Correção do bloqueante 2 da revisão cruzada (rodada 2). A T07 pedia que `ente
 `enterImmersive`: se `start(session)` lançar `E`, remove o ouvinte (`session.removeEventListener('end', onEnd)`), encerra a sessão ignorando falha do `end()` e devolve `{ entered: false, error: E, session }`. Nunca lança.
 
 Ligação (build na entrega e QA no fechamento), em `src/main.js`: a falha ao iniciar segue o mesmo caminho da recusa (limpa só o estado imersivo, reativa os botões, mostra a mensagem, não mexe na campanha). Sugestão da revisão: o rótulo do botão na abertura passa a ser montado como texto, reaproveitando o conteúdo original do botão (como já se faz para o título).
+
+**Aceite**
+- [ ] **Dado** a missão falhando ao começar dentro da sessão imersiva **quando** tento entrar **então** a sessão é encerrada, o ouvinte de fim é removido e o resultado diz que não entrou, sem exceção
+- [ ] **Dado** essa falha depois de vencer a fase 1 no navegador **quando** volto à tela **então** os botões estão ativos e «Próxima fase» abre a fase 2 com os pontos guardados (QA)
 
 **Entradas e saídas** (um teste por linha; dublês que registram as chamadas)
 | Entrada | Saída esperada |
@@ -433,7 +444,7 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-01-campanha-em-sequencia",
-  "status": "correcao",
+  "status": "em_execucao",
   "modo": {
     "valor": "grafo",
     "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
@@ -476,6 +487,23 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "T06",
         "T07",
         "T08"
+      ]
+    },
+    {
+      "por": "Victor Persike, no chat: \"Aprovar todas\" (T09 e T10, correções da revisão rodada 2; aprovação permanente desta sprint para correções que não mudam o aceite)",
+      "quando": "2026-12-13T17:39:30Z",
+      "de": "correcao",
+      "tasks": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10"
       ]
     }
   ],
@@ -1681,15 +1709,154 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "src/sim/levels.js",
         "test/levels-shape.test.js"
       ],
-      "status": "pendente",
-      "rodada": 0,
-      "pendentes": [],
-      "voltas": {},
+      "status": "em_execucao",
+      "rodada": 1,
+      "pendentes": [
+        "entrega"
+      ],
+      "voltas": {
+        "refactor": 1
+      },
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels-shape.test.js: 6 falhas por ERR_ASSERTION. A tupla de quatro itens gerou zero problemas em vez de um. A suíte completa executou 230 testes: os 224 anteriores passaram, incluindo objeto nulo e as três fases válidas. Arquivo novo travado.",
+          "quando": "2026-12-13T17:40:12Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test \"test/**/*.test.js\" → 230 passando, 0 falhando (inclui os 6 de test/levels-shape.test.js); testes travados inalterados; cc máx. 9 (validateLevel)",
+          "quando": "2026-12-13T17:41:03Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes verdes (230/230); removida guarda redundante index > 0 em outOfOrder (waves[-1]?.at é undefined, comparação já dá false); mutação diff MUTACAO: PASS — nota 100.0% (63 mortos, 0 sobreviventes); maior complexidade em levels.js = 9",
+          "quando": "2026-12-13T17:43:51Z",
+          "rodada": 1
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 6 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:44:25Z",
+          "rodada": 1
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=63 sobreviventes=0 sem_cobertura=0 outros=2 (levels.js, 286 mutantes no stryker, 100% killed)",
+          "quando": "2026-12-13T17:44:42Z",
+          "rodada": 1
+        }
+      },
+      "testes_travados": {
+        "test/levels-shape.test.js": "4d17ed3c1fece130acaf3f337aa01f25750dbd32002054ed95f4e14d820c557a"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels-shape.test.js: 6 falhas por ERR_ASSERTION. A tupla de quatro itens gerou zero problemas em vez de um. A suíte completa executou 230 testes: os 224 anteriores passaram, incluindo objeto nulo e as três fases válidas. Arquivo novo travado.",
+          "quando": "2026-12-13T17:40:12Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test \"test/**/*.test.js\" → 230 passando, 0 falhando (inclui os 6 de test/levels-shape.test.js); testes travados inalterados; cc máx. 9 (validateLevel)",
+          "quando": "2026-12-13T17:41:03Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: funcoes tocadas ja enxutas e sem redundancia (isWave, outOfOrder com ?. coberto por teste de onda nula, hasCoordinates). Testes verdes: 230 pass, 0 fail. Maior complexidade tocada = 9 (validateLevel, igual ao base HEAD); hasCoordinates 4, outOfOrder 5, isWave 2, waveProblems 1. Teto 10 respeitado. Stryker disable preservados (motivo atualizado para shaped.length continua valido). Observacao: linha 151 usa waves[from].at na mensagem do reservatorio, enquanto o laco itera shaped (indices podem divergir com onda nao-objeto antes); mudanca seria comportamento, fora do refactor.",
+          "quando": "2026-12-13T17:41:43Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 6 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:42:30Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "fail",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: FAIL — nota 97.06% < piso 100.0% | mortos=66 sobreviventes=2 sem_cobertura=0 outros=2 | sobreviventes: src/sim/levels.js:61 ConditionalExpression → (true && wave.at < waves[index - 1]?.at) ; src/sim/levels.js:61 EqualityOperator → (index >= 0 && ...). Causa provavel: guarda index > 0 redundante (index 0 ja da false por waves[-1]?.at undefined), mutantes equivalentes => dono refactor",
+          "quando": "2026-12-13T17:42:54Z",
+          "rodada": 0,
+          "dono": "refactor"
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes verdes (230/230); removida guarda redundante index > 0 em outOfOrder (waves[-1]?.at é undefined, comparação já dá false); mutação diff MUTACAO: PASS — nota 100.0% (63 mortos, 0 sobreviventes); maior complexidade em levels.js = 9",
+          "quando": "2026-12-13T17:43:51Z",
+          "rodada": 1
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 6 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:44:25Z",
+          "rodada": 1
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=63 sobreviventes=0 sem_cobertura=0 outros=2 (levels.js, 286 mutantes no stryker, 100% killed)",
+          "quando": "2026-12-13T17:44:42Z",
+          "rodada": 1
+        }
+      ]
     },
     "T10": {
       "titulo": "Falha ao iniciar a missão no modo imersivo é tratada",

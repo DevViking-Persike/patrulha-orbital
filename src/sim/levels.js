@@ -28,7 +28,7 @@ export const LEVELS = [
 ];
 
 function hasCoordinates(object) {
-  return Number.isFinite(object?.[1]) && Number.isFinite(object[2]);
+  return Array.isArray(object) && object.length === 3 && Number.isFinite(object[1]) && Number.isFinite(object[2]);
 }
 
 function singleObjectProblems(object, at) {
@@ -53,13 +53,21 @@ function objectsOf(wave) {
   return Array.isArray(wave.objects) ? wave.objects : [];
 }
 
+function isWave(wave) {
+  return typeof wave === 'object' && wave !== null;
+}
+
 function outOfOrder(wave, index, waves) {
-  return typeof wave.at !== 'number' || !(wave.at >= 0) || (index > 0 && wave.at < waves[index - 1].at);
+  return typeof wave.at !== 'number' || !(wave.at >= 0) || wave.at < waves[index - 1]?.at;
 }
 
 function waveProblems(waves) {
   const problems = [];
   waves.forEach((wave, index) => {
+    if (!isWave(wave)) {
+      problems.push(`onda ${index} inválida: não é um objeto`);
+      return;
+    }
     if (outOfOrder(wave, index, waves)) problems.push(`fora de ordem: onda ${index} em ${wave.at}s`);
     problems.push(...objectProblems(wave.objects, wave.at));
   });
@@ -128,15 +136,16 @@ export function validateLevel(level) {
   const waves = level?.formations;
   if (!Array.isArray(waves)) return ['ondas ausentes: formações não é uma lista'];
   const problems = waveProblems(waves);
-  const last = waves.at(-1);
+  const shaped = waves.filter(isWave);
+  const last = shaped.at(-1);
   if (last && last.at > level.duration - END_MARGIN) {
     problems.push(`última onda em ${last.at}s passa do fim permitido (${level.duration - END_MARGIN}s)`);
   }
-  // Stryker disable next-line EqualityOperator: a iteração extra (from == waves.length) tem janela vazia, count 0, e não gera problema
-  for (let from = 0; from < waves.length; from++) {
+  // Stryker disable next-line EqualityOperator: a iteração extra (from == shaped.length) tem janela vazia, count 0, e não gera problema
+  for (let from = 0; from < shaped.length; from++) {
     let count = 0;
-    for (let to = from; to < waves.length && waves[to].at - waves[from].at < WINDOW; to++) {
-      count += objectsOf(waves[to]).length;
+    for (let to = from; to < shaped.length && shaped[to].at - shaped[from].at < WINDOW; to++) {
+      count += objectsOf(shaped[to]).length;
     }
     if (count > POOL) {
       problems.push(`estoura o reservatório de ${POOL} objetos: ${count} em ${WINDOW}s a partir de ${waves[from].at}s`);
