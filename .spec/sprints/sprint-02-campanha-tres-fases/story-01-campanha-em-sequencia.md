@@ -362,6 +362,50 @@ Os 45 mutantes vivos do red foram tratados: 39 morrem nos testes de `test/reforc
 
 Conferência: 224 testes passando; mutação completa + `mutacao_diff.py --base e265093` deu `MUTACAO: PASS — nota 100.0%` (707 mortos, 0 sobreviventes, 0 sem cobertura).
 
+### T09 — Validador recusa objeto e onda malformados sem lançar
+**Depende de:** T08 · **Escopo de escrita:** `src/sim/levels.js`, `test/levels-shape.test.js`
+
+Correção do bloqueante 1 da revisão cruzada (rodada 2). A T05 pedia "lista de três itens" e "nunca lança", mas um objeto com quatro itens passava, um objeto que não é lista lançava `TypeError` e uma onda nula também.
+
+- Objeto que não é lista de exatamente três itens (tipo, x, y), ou com x ou y que não são números finitos → um problema com `coordenada` (como na T05).
+- Onda que não é objeto (`null`, número, texto) → um problema com `onda`; a validação continua nas ondas seguintes.
+- `validateLevel` nunca lança.
+
+**Entradas e saídas** (um teste por linha; fase base `{ duration: 30, formations: [...] }`)
+| Entrada | Saída esperada |
+|---|---|
+| objeto `['rock', 0, 0, 9]` | 1 problema; o texto contém `coordenada` |
+| objeto `{ 0: 'rock', 1: 0, 2: 0 }` | não lança; 1 problema; o texto contém `coordenada` |
+| objeto `null` | não lança; 1 problema; o texto contém `coordenada` |
+| `formations: [null]` | não lança; 1 problema; o texto contém `onda` |
+| `formations: [7]` | não lança; 1 problema; o texto contém `onda` |
+| `formations: [null, { at: 1, objects: [['asteroide', 0, 0]] }]` | 2 problemas: um com `onda`, outro com `tipo` |
+| `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T10 — Falha ao iniciar a missão no modo imersivo é tratada
+**Depende de:** T09 · **Escopo de escrita:** `src/sim/immersive.js`, `test/immersive-start.test.js`, `src/main.js`
+
+Correção do bloqueante 2 da revisão cruzada (rodada 2). A T07 pedia que `enterImmersive` nunca lançasse, mas uma falha em `start(session)` rejeitava a promessa depois de registrar o ouvinte de `end`: os botões ficavam desabilitados e o fim da sessão ainda reiniciava a campanha.
+
+`enterImmersive`: se `start(session)` lançar `E`, remove o ouvinte (`session.removeEventListener('end', onEnd)`), encerra a sessão ignorando falha do `end()` e devolve `{ entered: false, error: E, session }`. Nunca lança.
+
+Ligação (build na entrega e QA no fechamento), em `src/main.js`: a falha ao iniciar segue o mesmo caminho da recusa (limpa só o estado imersivo, reativa os botões, mostra a mensagem, não mexe na campanha). Sugestão da revisão: o rótulo do botão na abertura passa a ser montado como texto, reaproveitando o conteúdo original do botão (como já se faz para o título).
+
+**Entradas e saídas** (um teste por linha; dublês que registram as chamadas)
+| Entrada | Saída esperada |
+|---|---|
+| `start` lança `E` | `{ entered: false, error: E, session }`; não lança |
+| `start` lança | `session.end` chamado 1 vez |
+| `start` lança | `removeEventListener` chamado com `'end'` e `onEnd` |
+| `start` lança e depois o evento `end` dispara | `onEnd` não é chamado |
+| `start` lança e `session.end()` rejeita | não lança; `entered` false |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
 ## Fechamento
 
 ### Revisão cruzada — rodada 1
@@ -374,6 +418,14 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
 - **Sugestão — T02, identidade da fase inicial.** Alinhar o identificador de `FIRST_LEVEL` em `src/mission.js:15` com `cerbero` em `src/sim/levels.js:11`. Hoje `new Mission().level.id` muda de 1 para `cerbero` ao começar a mesma fase.
 - **Sugestão — T04, simplicidade e segurança estática.** Em `src/main.js:98`, renderizar os nomes e textos do modelo com nós de texto. Os nomes vêm dos dados locais em `src/sim/levels.js:10`, mas o uso de `innerHTML` interpreta marcação como parte do nome. A abertura pode preservar o HTML original. Remover também a leitura sem uso de `initialEyebrow` em `src/main.js:25`.
 
+### Revisão cruzada — rodada 2
+
+Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3D agora consome o total da campanha (`src/scene.js:434`, `src/sim/screen.js:101`), e a recusa do pedido XR preserva o progresso (`src/main.js:236`). A fase inicial é compartilhada (`src/sim/levels.js:25`). A T08 registra 707 mutantes mortos nas linhas alteradas, zero sobreviventes e zero sem cobertura.
+
+- **Bloqueante — T05.** O validador exige coordenadas finitas em `src/sim/levels.js:31`, mas também precisa exigir uma lista de exatamente três itens. Em Node, uma onda com `objects: [['rock', 0, 0, 9]]` devolveu `[]`; com `objects: [{'0':'rock','1':0,'2':0}]`, a desestruturação em `src/sim/levels.js:36` lançou `TypeError`. Uma onda nula em `formations: [null]` também lançou ao ler `wave.at` em `src/sim/levels.js:57`. Os casos em `test/levels-incomplete.test.js:28` precisam abranger essas formas e verificar que a validação continua na onda seguinte.
+- **Bloqueante — T07.** Se `start(session)` lança em `src/sim/immersive.js:15`, a promessa de entrada rejeita depois de instalar o ouvinte de encerramento. Reproduzido com uma sessão de teste: após a rejeição, o evento `end` chamou `onEnd` uma vez. Na integração, isso pula a reativação dos botões em `src/main.js:241` e permite que `restoreScreen` reinicie a campanha em `src/main.js:206`. O dublê em `test/immersive.test.js:20` precisa cobrir falha nessa etapa e verificar retorno de erro, limpeza da sessão e preservação da campanha.
+- **Sugestão — T07, simplicidade e segurança estática.** A abertura ainda concatena `model.action` com HTML em `src/main.js:116`. O rótulo atual é fixo. Guardar o conteúdo original do botão, como já se faz para o título, ou montar a seta com um nó permite tratar também esse rótulo como texto.
+
 ## Estado
 <!-- tdd:estado:inicio -->
 ```json
@@ -381,7 +433,7 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-01-campanha-em-sequencia",
-  "status": "em_execucao",
+  "status": "correcao",
   "modo": {
     "valor": "grafo",
     "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
@@ -1486,11 +1538,9 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/sim/instruments.js",
         "src/sim/immersive.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -1543,12 +1593,22 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "Medição da SPRINT INTEIRA (--base e265093), não só o diff da task. Comando: rtk proxy node tools/qualidade/mut.mjs (sem --diff; 1m13s; grava reports/mutation/mutation.json) → score total 92.72% (865 mortos, 68 sobreviventes, todos em src/mission.js, nenhum em src/sim/*). Comando: python3 .opennjord/tools/tdd/mutacao_diff.py --base e265093 → 'MUTACAO: PASS — nota 100.0% ≥ piso 100.0%' (mortos=707 sobreviventes=0 sem_cobertura=0 outros=5). Os 68 sobreviventes de src/mission.js (ex.: 292:59, 295:7, 301:9) caem fora das linhas alteradas desde e265093 (hunks de mission.js: 3, 13-21, 32-63, 71-153, 183-200, 222-260).",
           "quando": "2026-12-13T17:35:46Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok (1 travado, 0 alterados); 224 testes passando; build ok (reports/build); lint vazio no projeto; diff dentro do escopo; Documentação da T08 preenchida",
+          "quando": "2026-12-13T17:36:26Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/reforco-mutacao.test.js": "29c4723e426a999f1aac3ad4fcc833b787ce96799f55d261dd143ea4f21a3dbb"
       },
-      "commit": null,
+      "commit": "3ff4e7d09eb4e48e23b96b92afa90d3fe84b22fb",
       "historico": [
         {
           "no": "red",
@@ -1599,15 +1659,64 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "Medição da SPRINT INTEIRA (--base e265093), não só o diff da task. Comando: rtk proxy node tools/qualidade/mut.mjs (sem --diff; 1m13s; grava reports/mutation/mutation.json) → score total 92.72% (865 mortos, 68 sobreviventes, todos em src/mission.js, nenhum em src/sim/*). Comando: python3 .opennjord/tools/tdd/mutacao_diff.py --base e265093 → 'MUTACAO: PASS — nota 100.0% ≥ piso 100.0%' (mortos=707 sobreviventes=0 sem_cobertura=0 outros=5). Os 68 sobreviventes de src/mission.js (ex.: 292:59, 295:7, 301:9) caem fora das linhas alteradas desde e265093 (hunks de mission.js: 3, 13-21, 32-63, 71-153, 183-200, 222-260).",
           "quando": "2026-12-13T17:35:46Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok (1 travado, 0 alterados); 224 testes passando; build ok (reports/build); lint vazio no projeto; diff dentro do escopo; Documentação da T08 preenchida",
+          "quando": "2026-12-13T17:36:26Z",
+          "rodada": 0
         }
       ]
+    },
+    "T09": {
+      "titulo": "Validador recusa objeto e onda malformados sem lançar",
+      "depende_de": [
+        "T08"
+      ],
+      "escopo": [
+        "src/sim/levels.js",
+        "test/levels-shape.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T10": {
+      "titulo": "Falha ao iniciar a missão no modo imersivo é tratada",
+      "depende_de": [
+        "T09"
+      ],
+      "escopo": [
+        "src/sim/immersive.js",
+        "test/immersive-start.test.js",
+        "src/main.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
     }
   },
   "fechamento": {
-    "rodada": 1,
+    "rodada": 2,
     "pendentes": [],
     "voltas": {
-      "revisao": 1
+      "revisao": 2
     },
     "nos": {
       "revisao": {
@@ -1616,9 +1725,9 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "executor": "codex",
         "modelo": "gpt-6.2-astra",
         "fornecedor": "openai",
-        "evidencia": "3 bloqueantes: validateLevel lança ou aceita estruturas incompletas; recusa de sessão XR apaga o progresso; painel 3D omite os pontos acumulados. 2 sugestões em Fechamento. 77 testes passaram.",
-        "quando": "2026-12-13T04:56:14Z",
-        "rodada": 1
+        "evidencia": "2 bloqueantes reproduzidos em Node: validateLevel aceita tupla longa e lança com objeto indexado ou onda nula; falha em start rejeita a entrada XR e mantém o ouvinte que reinicia a campanha. 224 testes passaram. 1 sugestão sobre o botão de abertura.",
+        "quando": "2026-12-13T17:37:25Z",
+        "rodada": 2
       }
     },
     "historico": [
@@ -1631,6 +1740,16 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "evidencia": "3 bloqueantes: validateLevel lança ou aceita estruturas incompletas; recusa de sessão XR apaga o progresso; painel 3D omite os pontos acumulados. 2 sugestões em Fechamento. 77 testes passaram.",
         "quando": "2026-12-13T04:56:14Z",
         "rodada": 1
+      },
+      {
+        "no": "revisao",
+        "resultado": "fail",
+        "executor": "codex",
+        "modelo": "gpt-6.2-astra",
+        "fornecedor": "openai",
+        "evidencia": "2 bloqueantes reproduzidos em Node: validateLevel aceita tupla longa e lança com objeto indexado ou onda nula; falha em start rejeita a entrada XR e mantém o ouvinte que reinicia a campanha. 224 testes passaram. 1 sugestão sobre o botão de abertura.",
+        "quando": "2026-12-13T17:37:25Z",
+        "rodada": 2
       }
     ]
   },
