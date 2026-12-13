@@ -65,3 +65,40 @@ export function screenModel(campaign, mission) {
   if (build) return build(campaign);
   return mission.state === 'paused' ? paused(campaign) : opening(campaign);
 }
+
+const PANEL_LINES = {
+  next: 'Setor livre',
+  retry: 'Escudo esgotado',
+  complete: 'Campanha concluída',
+};
+const STATE_LINES = { running: 'Atravesse o setor', paused: 'Pausado' };
+const TRIGGER_HINTS = {
+  next: 'Gatilho para a próxima fase',
+  retry: 'Gatilho para repetir a fase',
+  complete: 'Gatilho para jogar de novo',
+};
+const FLIGHT_HINTS = {
+  screen: 'C · alternar cabine / externa',
+  vr: 'Analógico · mover   Gatilho · atirar   A · câmera',
+  ar: 'Analógico · mover   Gatilho · atirar',
+};
+
+function panelLine(campaign, mission) {
+  return PANEL_LINES[campaign.status] ?? STATE_LINES[mission.state] ?? 'Treino de voo';
+}
+
+function panelHint(campaign, mode) {
+  const trigger = TRIGGER_HINTS[campaign.status];
+  if (!trigger) return FLIGHT_HINTS[mode];
+  return mode === 'screen' ? 'Volte ao menu para continuar' : trigger;
+}
+
+export function panelModel(campaign, mission, mode) {
+  return {
+    title: `PATRULHA ORBITAL ◆ ${mission.level.name.toUpperCase()}`,
+    line: panelLine(campaign, mission),
+    hint: panelHint(campaign, mode),
+    score: campaign.total(mission),
+    countdown: Math.max(0, Math.ceil(mission.duration - mission.elapsed)),
+  };
+}

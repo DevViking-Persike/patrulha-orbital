@@ -18,7 +18,7 @@ const FLIGHT_DT = 0.05;
 const THREAT_STEPS = 86;
 const SHIP_RADIUS = 0.24;
 const PICKUP_RADIUS = 0.92;
-const FIRST_LEVEL = { id: 1, number: 1, name: 'Cinturão de Cérbero', duration: DURATION, formations: FORMATIONS };
+export const FIRST_LEVEL = { id: 'cerbero', number: 1, name: 'Cinturão de Cérbero', duration: DURATION, formations: FORMATIONS, bodies: [] };
 
 function clamp(value, limit) {
   return Math.max(-limit, Math.min(value, limit));

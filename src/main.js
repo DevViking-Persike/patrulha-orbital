@@ -45,7 +45,7 @@ let scene;
 
 start.disabled = true;
 try {
-  scene = createScene(view, mission, await loadFlightModels());
+  scene = createScene(view, mission, campaign, await loadFlightModels());
   start.disabled = false;
 } catch (error) {
   console.error(error);

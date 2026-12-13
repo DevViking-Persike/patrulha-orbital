@@ -282,6 +282,9 @@ Ligação (build na entrega e QA no fechamento): `createScene` recebe a campanha
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+**O que mudou:** `panelModel(campaign, mission, mode)` em `src/sim/screen.js` devolve `{ title, line, hint, score, countdown }` (título com o nome da fase, pontos = `campaign.total`, contagem arredondada para cima e nunca negativa; linha e dica por situação da campanha e modo). `FIRST_LEVEL` agora é exportada por `src/mission.js` (id `'cerbero'`, `bodies: []`) e é o `LEVELS[0]` de `src/sim/levels.js`: a fase inicial existe num lugar só e `mission.js` não importa `levels.js`. `createScene(container, mission, campaign, models)` recebe a campanha; o painel 3D usa `panelModel` e mantém o texto da gravidade à direita da linha de status. `src/main.js` passa a campanha.
+**Como usar:** `panelModel(campaign, mission, 'screen' | 'vr' | 'ar')`.
+**Decisões:** sem teste de unidade para a ligação (conferida por build e QA). Dica de `retry`/`complete`/`next` na tela (modo `screen`) é a mesma, 'Volte ao menu para continuar'; nos modos imersivos vem do gatilho. As linhas 'Missão concluída' e a dica antiga 'Volte ao menu para jogar de novo' deixaram de existir no painel, pois a campanha assume (Setor livre / Escudo esgotado / Campanha concluída).
 
 ### T07 — Recusa do modo imersivo preserva a campanha
 **Depende de:** T06 · **Escopo de escrita:** `src/sim/immersive.js`, `test/immersive.test.js`, `src/main.js`
@@ -995,11 +998,9 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/sim/levels.js",
         "test/levels-incomplete.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 1,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {
         "red": 1
       },
@@ -1054,12 +1055,22 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=84 sobreviventes=0 sem_cobertura=0 outros=0 (rodada 2, rodado do zero com rtk proxy node tools/qualidade/mut.mjs --diff; relatorio reports/mutation/mutation.json desta rodada). Obs.: o Stryker imprimiu 90.29% para levels.js inteiro com 27 sobreviventes, fora das linhas do diff, por isso nao contam.",
           "quando": "2026-12-13T17:15:26Z",
           "rodada": 1
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "182 testes verdes; build de conferencia ok (reports/build); lint inexistente no projeto; diff dentro do escopo; testes travados intactos; documentacao preenchida",
+          "quando": "2026-12-13T17:15:58Z",
+          "rodada": 1
         }
       },
       "testes_travados": {
         "test/levels-incomplete.test.js": "5b9e0f61fb569c5f47ad2b151284678f349835e9ffffd68c95e5693dc1e78e93"
       },
-      "commit": null,
+      "commit": "53814a1b1f8edd2d2274267d6b275a6df1452c75",
       "historico": [
         {
           "no": "red",
@@ -1141,6 +1152,16 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=84 sobreviventes=0 sem_cobertura=0 outros=0 (rodada 2, rodado do zero com rtk proxy node tools/qualidade/mut.mjs --diff; relatorio reports/mutation/mutation.json desta rodada). Obs.: o Stryker imprimiu 90.29% para levels.js inteiro com 27 sobreviventes, fora das linhas do diff, por isso nao contam.",
           "quando": "2026-12-13T17:15:26Z",
           "rodada": 1
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "182 testes verdes; build de conferencia ok (reports/build); lint inexistente no projeto; diff dentro do escopo; testes travados intactos; documentacao preenchida",
+          "quando": "2026-12-13T17:15:58Z",
+          "rodada": 1
         }
       ]
     },
@@ -1157,15 +1178,121 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "src/mission.js",
         "src/sim/levels.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/panel.test.js → 12 falhas por ERR_ASSERTION, uma por linha da tabela. Na fase 2 em VR, esperava-se um painel com 400 pontos e 48 segundos restantes e obteve-se undefined. A missão nova também falhou na identidade com LEVELS[0]. node --test \"test/**/*.test.js\" → 182 anteriores passaram, somente os 12 novos falharam. test/panel.test.js travado.",
+          "quando": "2026-12-13T17:17:00Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test 'test/**/*.test.js' -> 194 passando, 0 falhando (12 de panel.test.js); npm run build -- --outDir reports/build --emptyOutDir -> built OK; cc paint 57->51, controllers 14, render 15 inalterados",
+          "quando": "2026-12-13T17:18:38Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff da T06 ja limpo (tabelas PANEL_LINES/TRIGGER_HINTS/FLIGHT_HINTS + panelLine/panelHint pequenas). node --test: 194 pass, 0 fail. Build de conferencia (reports/build) verde. Complexidade: panelModel 1, panelLine 3, panelHint 3; paint (scene) 51, render 15, controllers 14, step 15, advanceTarget 17 sem piorar; levels.js max 9 (validateLevel). Maior funcao nova/tocada nova = 3.",
+          "quando": "2026-12-13T17:19:38Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 5 função(ões) tocada(s), maior=51, teto=10 | DÉBITO src/scene.js:360 Function 'paint' cc=51 (antes 57, não piorou)",
+          "quando": "2026-12-13T17:20:34Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=39 sobreviventes=0 sem_cobertura=0 outros=0 | rtk proxy node tools/qualidade/mut.mjs --diff (Stryker geral 87.16%, sobreviventes fora do diff em mission.js:271-300 e sim/levels.js)",
+          "quando": "2026-12-13T17:21:13Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/panel.test.js": "35793d4bbbe952a675a79fbf9be8388e11e1d0a81f8ff734190ac8d8f447adac"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/panel.test.js → 12 falhas por ERR_ASSERTION, uma por linha da tabela. Na fase 2 em VR, esperava-se um painel com 400 pontos e 48 segundos restantes e obteve-se undefined. A missão nova também falhou na identidade com LEVELS[0]. node --test \"test/**/*.test.js\" → 182 anteriores passaram, somente os 12 novos falharam. test/panel.test.js travado.",
+          "quando": "2026-12-13T17:17:00Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test 'test/**/*.test.js' -> 194 passando, 0 falhando (12 de panel.test.js); npm run build -- --outDir reports/build --emptyOutDir -> built OK; cc paint 57->51, controllers 14, render 15 inalterados",
+          "quando": "2026-12-13T17:18:38Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff da T06 ja limpo (tabelas PANEL_LINES/TRIGGER_HINTS/FLIGHT_HINTS + panelLine/panelHint pequenas). node --test: 194 pass, 0 fail. Build de conferencia (reports/build) verde. Complexidade: panelModel 1, panelLine 3, panelHint 3; paint (scene) 51, render 15, controllers 14, step 15, advanceTarget 17 sem piorar; levels.js max 9 (validateLevel). Maior funcao nova/tocada nova = 3.",
+          "quando": "2026-12-13T17:19:38Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 5 função(ões) tocada(s), maior=51, teto=10 | DÉBITO src/scene.js:360 Function 'paint' cc=51 (antes 57, não piorou)",
+          "quando": "2026-12-13T17:20:34Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=39 sobreviventes=0 sem_cobertura=0 outros=0 | rtk proxy node tools/qualidade/mut.mjs --diff (Stryker geral 87.16%, sobreviventes fora do diff em mission.js:271-300 e sim/levels.js)",
+          "quando": "2026-12-13T17:21:13Z",
+          "rodada": 0
+        }
+      ]
     },
     "T07": {
       "titulo": "Recusa do modo imersivo preserva a campanha",

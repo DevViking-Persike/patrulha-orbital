@@ -1,6 +1,5 @@
-import { LIMIT, MOVE_SPEED, PLAYER_Z, STABILIZER, isPickup } from '../mission.js';
+import { FIRST_LEVEL, LIMIT, MOVE_SPEED, PLAYER_Z, STABILIZER, isPickup } from '../mission.js';
 import { pullAt } from './gravity.js';
-import cerbero from '../formations.json' with { type: 'json' };
 import tartaro from '../levels/fase-2.json' with { type: 'json' };
 import hecate from '../levels/fase-3.json' with { type: 'json' };
 
@@ -22,7 +21,7 @@ const HECATE_MOONS = MOON_TIMES.map((at, i) => {
 });
 
 export const LEVELS = [
-  { id: 'cerbero', number: 1, name: 'Cinturão de Cérbero', duration: 45, formations: cerbero, bodies: [] },
+  FIRST_LEVEL,
   { id: 'tartaro', number: 2, name: 'Maré de Tártaro', duration: 60, formations: tartaro, bodies: [TARTARO] },
   { id: 'hecate', number: 3, name: 'Luas de Hécate', duration: 75, formations: hecate, bodies: HECATE_MOONS },
 ];

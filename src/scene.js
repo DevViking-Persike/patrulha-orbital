@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MAX_SHIELD, PLAYER_Z, isPickup } from './mission.js';
 import { gravityReadout } from './sim/instruments.js';
+import { panelModel } from './sim/screen.js';
 import { WEAPON_COLOR, makeCabinInstruments } from './cabin-instruments.js';
 
 const GREEN = 0xb9ff78;
@@ -191,7 +192,7 @@ function makeHud() {
   };
 }
 
-export function createScene(container, mission, models) {
+export function createScene(container, mission, campaign, models) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local');
@@ -430,14 +431,9 @@ export function createScene(container, mission, models) {
         hud.mesh.position.set(0, mode === 'ar' ? 0.29 : -0.58, mode === 'ar' ? -1.75 : -2.4);
         hud.mesh.scale.setScalar(mode === 'ar' ? 0.71 : 1);
       }
-      const completed = mission.state === 'won' || mission.state === 'lost';
-      const line = { running: 'Atravesse o setor', won: 'Missão concluída', lost: 'Escudo esgotado', paused: 'Pausado' }[mission.state] || 'Treino de voo';
-      hud.paint(`PATRULHA ORBITAL ◆ ${mission.level.name.toUpperCase()}`, line,
-        completed ? (mode === 'screen' ? 'Volte ao menu para jogar de novo' : 'Gatilho para jogar de novo')
-          : mode === 'screen' ? 'C · alternar cabine / externa'
-            : mode === 'ar' ? 'Analógico · mover   Gatilho · atirar'
-              : 'Analógico · mover   Gatilho · atirar   A · câmera',
-        mission.shield, Math.max(0, Math.ceil(mission.duration - mission.elapsed)), mission.score, mission.dodgeCooldown > 0, gravityReadout(mission).text);
+      const panel = panelModel(campaign, mission, mode);
+      hud.paint(panel.title, panel.line, panel.hint,
+        mission.shield, panel.countdown, panel.score, mission.dodgeCooldown > 0, gravityReadout(mission).text);
     }
     renderer.render(scene, camera);
   }
