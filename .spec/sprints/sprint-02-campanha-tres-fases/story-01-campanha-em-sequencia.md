@@ -242,6 +242,8 @@ Correção do bloqueante 1 da revisão cruzada (rodada 1). `validateLevel` nunca
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`validateLevel` (`src/sim/levels.js`) nunca lança diante de fase incompleta: estrutura faltante vira problema na lista e as demais regras seguem. Fase sem `formations` (ou não lista) devolve `['ondas ausentes: formações não é uma lista']`. Por onda: `waveProblems` (ordem: `at` precisa ser número >= 0 e não menor que o da anterior; texto contém «ordem») e `objectProblems` (sem lista em `objects` → «objetos ausentes»); cada objeto passa por `singleObjectProblems`, que exige lista com x e y finitos (senão «coordenada inválida» e pula as checagens de tipo/limite) e mantém as regras de tipo e limite. `objectsOf` trata `objects` ausente como lista vazia na contagem da janela do reservatório.
+Decisão: a «lista de três itens» é garantida pelo exigir x e y finitos; não há checagem de tamanho exato (nenhum teste a distingue). Complexidade (antes → depois): `validateLevel` 9 → 9 (checagens em funções novas: `waveProblems` 1, `outOfOrder` 4, `singleObjectProblems` 7, `hasCoordinates` 3, `objectProblems` 2, `objectsOf` 2).
 
 ### T06 — O painel 3D mostra o total da campanha
 **Depende de:** T05 · **Escopo de escrita:** `src/sim/screen.js`, `test/panel.test.js`, `src/scene.js`, `src/main.js`, `src/mission.js`, `src/sim/levels.js`
@@ -994,16 +996,153 @@ Codex revisou os quatro commits de T01 a T04. Os 77 testes passaram, incluindo o
         "test/levels-incomplete.test.js"
       ],
       "status": "em_execucao",
-      "rodada": 0,
+      "rodada": 1,
       "pendentes": [
-        "red"
+        "entrega"
       ],
-      "voltas": {},
+      "voltas": {
+        "red": 1
+      },
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "Reforço: node --test test/levels-incomplete.test.js passou 15/15. Em cópia temporária, cada troca isolada gerou exatamente uma ERR_ASSERTION no teste correspondente: 34 objeto nulo, 77 onda sem objects com reservatório cheio, 90 instante zero, 98 ondas simultâneas. node --test \"test/**/*.test.js\" passou 182/182. Arquivo de testes travado.",
+          "quando": "2026-12-13T17:14:28Z",
+          "rodada": 1
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test 'test/**/*.test.js' → 178 passando, 0 falhando; cc.mjs src/sim/levels.js: maior complexidade 9 (validateLevel), novas funções <=7",
+          "quando": "2026-12-13T17:11:56Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "refactor: hasCoordinates sem Array.isArray redundante (Number.isFinite(object?.[1]) && Number.isFinite(object[2])); 178 testes verdes (node --test test/**/*.test.js); cc.mjs src/sim/levels.js: maior complexidade tocada = 7 (singleObjectProblems); validateLevel 9 (antes 9)",
+          "quando": "2026-12-13T17:12:35Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 9 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:15:10Z",
+          "rodada": 1
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=84 sobreviventes=0 sem_cobertura=0 outros=0 (rodada 2, rodado do zero com rtk proxy node tools/qualidade/mut.mjs --diff; relatorio reports/mutation/mutation.json desta rodada). Obs.: o Stryker imprimiu 90.29% para levels.js inteiro com 27 sobreviventes, fora das linhas do diff, por isso nao contam.",
+          "quando": "2026-12-13T17:15:26Z",
+          "rodada": 1
+        }
+      },
+      "testes_travados": {
+        "test/levels-incomplete.test.js": "5b9e0f61fb569c5f47ad2b151284678f349835e9ffffd68c95e5693dc1e78e93"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels-incomplete.test.js → 11 falhas por ERR_ASSERTION. Fase sem formations retornou [\"formações ausentes\"], esperado um problema contendo \"ondas\". O teste de at cobre campo ausente e texto numérico. node --test \"test/**/*.test.js\" → 167 anteriores passaram, incluindo a validação das três fases em test/levels.test.js, e os 11 novos falharam. test/levels-incomplete.test.js travado.",
+          "quando": "2026-12-13T17:10:52Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test 'test/**/*.test.js' → 178 passando, 0 falhando; cc.mjs src/sim/levels.js: maior complexidade 9 (validateLevel), novas funções <=7",
+          "quando": "2026-12-13T17:11:56Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "refactor: hasCoordinates sem Array.isArray redundante (Number.isFinite(object?.[1]) && Number.isFinite(object[2])); 178 testes verdes (node --test test/**/*.test.js); cc.mjs src/sim/levels.js: maior complexidade tocada = 7 (singleObjectProblems); validateLevel 9 (antes 9)",
+          "quando": "2026-12-13T17:12:35Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 9 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:13:08Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "fail",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: FAIL — nota 95.24% < piso 100.0% | mortos=80 sobreviventes=4 sem_cobertura=0 outros=0 | sobreviventes: src/sim/levels.js:31 OptionalChaining object?.[1] → object[1] (falta teste com objeto nulo/undefined em hasCoordinates); src/sim/levels.js:53 ArrayDeclaration [] → [\"Stryker was here\"] (falta teste de objectsOf com wave sem objects); src/sim/levels.js:57 EqualityOperator wave.at >= 0 → wave.at > 0 (falta teste de onda em at=0); src/sim/levels.js:57 EqualityOperator wave.at <= waves[index-1].at → wave.at < waves[index-1].at (falta teste de onda com mesmo at da anterior). Relatório: reports/mutation/mutation.json (rodada atual)",
+          "quando": "2026-12-13T17:13:36Z",
+          "rodada": 0,
+          "dono": "red"
+        },
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "Reforço: node --test test/levels-incomplete.test.js passou 15/15. Em cópia temporária, cada troca isolada gerou exatamente uma ERR_ASSERTION no teste correspondente: 34 objeto nulo, 77 onda sem objects com reservatório cheio, 90 instante zero, 98 ondas simultâneas. node --test \"test/**/*.test.js\" passou 182/182. Arquivo de testes travado.",
+          "quando": "2026-12-13T17:14:28Z",
+          "rodada": 1
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 9 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T17:15:10Z",
+          "rodada": 1
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=84 sobreviventes=0 sem_cobertura=0 outros=0 (rodada 2, rodado do zero com rtk proxy node tools/qualidade/mut.mjs --diff; relatorio reports/mutation/mutation.json desta rodada). Obs.: o Stryker imprimiu 90.29% para levels.js inteiro com 27 sobreviventes, fora das linhas do diff, por isso nao contam.",
+          "quando": "2026-12-13T17:15:26Z",
+          "rodada": 1
+        }
+      ]
     },
     "T06": {
       "titulo": "O painel 3D mostra o total da campanha",

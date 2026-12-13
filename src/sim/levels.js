@@ -27,16 +27,42 @@ export const LEVELS = [
   { id: 'hecate', number: 3, name: 'Luas de Hécate', duration: 75, formations: hecate, bodies: HECATE_MOONS },
 ];
 
-function objectProblems(objects, at) {
+function hasCoordinates(object) {
+  return Number.isFinite(object?.[1]) && Number.isFinite(object[2]);
+}
+
+function singleObjectProblems(object, at) {
+  if (!hasCoordinates(object)) return [`coordenada inválida em objeto da onda em ${at}s`];
+  const [kind, x, y] = object;
   const problems = [];
-  for (const [kind, x, y] of objects) {
-    if (kind !== 'drone' && kind !== 'rock' && !isPickup(kind)) {
-      problems.push(`tipo desconhecido "${kind}" na onda em ${at}s`);
-    }
-    if (Math.abs(x) > LIMIT.x || Math.abs(y) > LIMIT.y) {
-      problems.push(`objeto fora do limite do corredor (${x}, ${y}) na onda em ${at}s`);
-    }
+  if (kind !== 'drone' && kind !== 'rock' && !isPickup(kind)) {
+    problems.push(`tipo desconhecido "${kind}" na onda em ${at}s`);
   }
+  if (Math.abs(x) > LIMIT.x || Math.abs(y) > LIMIT.y) {
+    problems.push(`objeto fora do limite do corredor (${x}, ${y}) na onda em ${at}s`);
+  }
+  return problems;
+}
+
+function objectProblems(objects, at) {
+  if (!Array.isArray(objects)) return [`objetos ausentes na onda em ${at}s`];
+  return objects.flatMap(object => singleObjectProblems(object, at));
+}
+
+function objectsOf(wave) {
+  return Array.isArray(wave.objects) ? wave.objects : [];
+}
+
+function outOfOrder(wave, index, waves) {
+  return typeof wave.at !== 'number' || !(wave.at >= 0) || (index > 0 && wave.at < waves[index - 1].at);
+}
+
+function waveProblems(waves) {
+  const problems = [];
+  waves.forEach((wave, index) => {
+    if (outOfOrder(wave, index, waves)) problems.push(`fora de ordem: onda ${index} em ${wave.at}s`);
+    problems.push(...objectProblems(wave.objects, wave.at));
+  });
   return problems;
 }
 
@@ -99,15 +125,9 @@ function bodiesProblems(level) {
 }
 
 export function validateLevel(level) {
-  const problems = [];
   const waves = level?.formations;
-  if (!Array.isArray(waves)) return ['formações ausentes'];
-  waves.forEach((wave, index) => {
-    if (!(wave.at >= 0) || (index > 0 && wave.at < waves[index - 1].at)) {
-      problems.push(`fora de ordem: onda ${index} em ${wave.at}s`);
-    }
-    problems.push(...objectProblems(wave.objects, wave.at));
-  });
+  if (!Array.isArray(waves)) return ['ondas ausentes: formações não é uma lista'];
+  const problems = waveProblems(waves);
   const last = waves.at(-1);
   if (last && last.at > level.duration - END_MARGIN) {
     problems.push(`última onda em ${last.at}s passa do fim permitido (${level.duration - END_MARGIN}s)`);
@@ -115,7 +135,7 @@ export function validateLevel(level) {
   for (let from = 0; from < waves.length; from++) {
     let count = 0;
     for (let to = from; to < waves.length && waves[to].at - waves[from].at < WINDOW; to++) {
-      count += waves[to].objects.length;
+      count += objectsOf(waves[to]).length;
     }
     if (count > POOL) {
       problems.push(`estoura o reservatório de ${POOL} objetos: ${count} em ${WINDOW}s a partir de ${waves[from].at}s`);
