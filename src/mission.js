@@ -27,7 +27,7 @@ export function isPickup(kind) {
 }
 
 function createPool(size) {
-  return Array.from({ length: size }, () => ({ active: false, x: 0, y: 0, z: 0 }));
+  return Array.from({ length: size }, () => ({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0 }));
 }
 
 function makeBody(data) {
@@ -187,14 +187,24 @@ export class Mission {
       for (const [kind, x, y] of formations[this.waveIndex].objects) {
         const target = this.objects.find(item => !item.active);
         if (!target) break;
-        Object.assign(target, { active: true, kind, x, y, z: -59, radius: kind === 'rock' ? 0.68 : 0.62 });
+        Object.assign(target, { active: true, kind, x, y, z: -59, vx: 0, vy: 0, radius: kind === 'rock' ? 0.68 : 0.62 });
       }
       this.waveIndex++;
     }
   }
 
+  curveTarget(target, dt) {
+    if (isPickup(target.kind)) return;
+    const pull = pullAt(this.bodies, target);
+    target.vx += pull.x * dt;
+    target.vy += pull.y * dt;
+    target.x += target.vx * dt;
+    target.y += target.vy * dt;
+  }
+
   advanceTarget(target, dt) {
     const previousZ = target.z;
+    this.curveTarget(target, dt);
     target.z += APPROACH_SPEED * dt;
     const pickup = isPickup(target.kind);
     if (!pickup) {

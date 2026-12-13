@@ -179,7 +179,7 @@ Nos exemplos: `P` como na T03, com `formations: [{ at: 0, objects: [...] }]`; pa
 | `test/mission.test.js` | os 22 passam sem edição |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/mission.js`: todo objeto entra com `vx`/`vy` 0 (`spawnDueWaves` zera ao reaproveitar; `createPool` já inicia as peças com 0). Novo método `curveTarget(target, dt)`, chamado no começo de `advanceTarget` (sem ramo novo ali): para `drone` e `rock`, soma `pullAt(bodies, objeto) × dt` em `(vx, vy)` e move `(vx, vy) × dt` em x e y, antes das checagens de tiro e de colisão (que usam a posição já curvada). Cápsulas e tiros não são puxados. Decisões: sem corpos a atração é 0 e nada muda; `advanceTarget` continua em 17 e `step` em 15 (não pioraram); `curveTarget` tem complexidade 2.
 
 ### T05 — O sonar prevê a rota curva
 **Depende de:** T04 · **Escopo de escrita:** `src/mission.js`, `test/sonar-gravity.test.js`
@@ -593,11 +593,9 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/drift.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -650,12 +648,22 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 94.74% ≥ piso 80.0%; mortos=18 sobreviventes=1 sem_cobertura=0 outros=0",
           "quando": "2026-12-13T05:11:05Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 122 testes verdes; build de conferencia ok; sem lint no projeto; diff dentro do escopo; documentacao preenchida",
+          "quando": "2026-12-13T05:11:50Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/drift.test.js": "ef5a7205173d9745b2a547112ba29605f7bacbafe771d540fdd1a18575d8d9f3"
       },
-      "commit": null,
+      "commit": "c7299c19cf016b9f571371313ed17d5c6a3ef29d",
       "historico": [
         {
           "no": "red",
@@ -706,6 +714,16 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 94.74% ≥ piso 80.0%; mortos=18 sobreviventes=1 sem_cobertura=0 outros=0",
           "quando": "2026-12-13T05:11:05Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 122 testes verdes; build de conferencia ok; sem lint no projeto; diff dentro do escopo; documentacao preenchida",
+          "quando": "2026-12-13T05:11:50Z",
+          "rodada": 0
         }
       ]
     },
@@ -718,15 +736,121 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/curve.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/curve.test.js → 8 de 8 falharam por ERR_ASSERTION. Após 40 passos com o planeta à direita, esperado rock.x > 0, obtido 0. O pulso já mantém o x do disparo, mas o drone no mesmo campo segue reto. node --test \"test/**/*.test.js\" → os 122 testes anteriores passaram, incluindo os 22 de missão. test/curve.test.js travado.",
+          "quando": "2026-12-13T05:12:44Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" -> 130 passando, 0 falhando (inclui test/curve.test.js e os 22 de mission.test.js). cc.mjs src/mission.js: curveTarget 2, advanceTarget 17 (antes 17), step 15 (antes 15).",
+          "quando": "2026-12-13T05:13:58Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff da task em src/mission.js e minimo (curveTarget novo, complexidade 2, sem ramo novo em advanceTarget; vx/vy zerados em createPool e spawnDueWaves). node --test test/**/*.test.js: 130 pass, 0 fail (22 de mission e curve.test.js intactos). cc.mjs src/mission.js: maior tocada = advanceTarget 17 (antiga, igual ao que a documentacao registra, nao piorou), step 15 inalterada, curveTarget 2, demais tocadas <=2. Documentacao da T04 ja descreve o uso.",
+          "quando": "2026-12-13T05:14:36Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 5 função(ões) tocada(s), maior=17, teto=10; DÉBITO src/mission.js:205 Method 'advanceTarget' cc=17 (antes 17, não piorou)",
+          "quando": "2026-12-13T05:15:21Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 82.14% ≥ piso 80.0% (mortos=23 sobreviventes=5 sem_cobertura=0 outros=0)",
+          "quando": "2026-12-13T05:15:32Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/curve.test.js": "c31451ddab2c0b247fca06ad9ee78f150b61097c0fcb59b597b8b795449f89d1"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/curve.test.js → 8 de 8 falharam por ERR_ASSERTION. Após 40 passos com o planeta à direita, esperado rock.x > 0, obtido 0. O pulso já mantém o x do disparo, mas o drone no mesmo campo segue reto. node --test \"test/**/*.test.js\" → os 122 testes anteriores passaram, incluindo os 22 de missão. test/curve.test.js travado.",
+          "quando": "2026-12-13T05:12:44Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" -> 130 passando, 0 falhando (inclui test/curve.test.js e os 22 de mission.test.js). cc.mjs src/mission.js: curveTarget 2, advanceTarget 17 (antes 17), step 15 (antes 15).",
+          "quando": "2026-12-13T05:13:58Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff da task em src/mission.js e minimo (curveTarget novo, complexidade 2, sem ramo novo em advanceTarget; vx/vy zerados em createPool e spawnDueWaves). node --test test/**/*.test.js: 130 pass, 0 fail (22 de mission e curve.test.js intactos). cc.mjs src/mission.js: maior tocada = advanceTarget 17 (antiga, igual ao que a documentacao registra, nao piorou), step 15 inalterada, curveTarget 2, demais tocadas <=2. Documentacao da T04 ja descreve o uso.",
+          "quando": "2026-12-13T05:14:36Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 5 função(ões) tocada(s), maior=17, teto=10; DÉBITO src/mission.js:205 Method 'advanceTarget' cc=17 (antes 17, não piorou)",
+          "quando": "2026-12-13T05:15:21Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 82.14% ≥ piso 80.0% (mortos=23 sobreviventes=5 sem_cobertura=0 outros=0)",
+          "quando": "2026-12-13T05:15:32Z",
+          "rodada": 0
+        }
+      ]
     },
     "T05": {
       "titulo": "O sonar prevê a rota curva",
