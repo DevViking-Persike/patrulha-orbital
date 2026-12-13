@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+
+# Cache e fontes Android geradas pelo Godot
+native/PatrulhaOrbital/.godot/
+native/PatrulhaOrbital/android/

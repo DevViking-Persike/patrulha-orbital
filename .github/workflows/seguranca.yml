@@ -1,0 +1,39 @@
+name: Segurança da vitrine
+on:
+  pull_request:
+  push:
+    branches: [dev, stage, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.16.0
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - name: Verificar o APK de teste
+        run: |
+          sdkmanager 'build-tools;36.1.0'
+          tools/check-quest-apk.sh test
+      - name: Construir e testar a imagem
+        run: |
+          docker build -t patrulha-orbital:ci .
+          docker run --detach --rm --name patrulha-ci --read-only \
+            --cap-drop=ALL \
+            --security-opt=no-new-privileges -p 127.0.0.1:4180:8080 patrulha-orbital:ci
+          trap 'docker stop patrulha-ci' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:4180/ -o /dev/null
+          node tools/check-site.mjs
+      - name: Examinar vulnerabilidades do contêiner
+        run: tools/check-image.sh patrulha-orbital:ci

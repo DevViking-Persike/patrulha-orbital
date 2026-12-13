@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a0c15">
+    <title>Patrulha Orbital</title>
+  </head>
+  <body>
+    <main class="layout">
+      <header class="header">
+        <a class="brand" href="/" aria-label="Patrulha Orbital"><span class="brand-mark" aria-hidden="true">✦</span> PATRULHA <span>ORBITAL</span></a>
+        <span class="sector"><i></i> SETOR CÉRBERO</span>
+      </header>
+      <section class="stage" aria-label="Área de jogo">
+        <div id="view" aria-hidden="true"></div>
+        <div class="shade" aria-hidden="true"></div>
+        <div class="telemetry">
+          <div class="telemetry-item"><span>ESCUDO</span><div id="shield" class="meter" role="meter" aria-label="Escudo" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div></div>
+          <div class="telemetry-item time"><span>TEMPO</span><strong id="time">00:45</strong></div>
+          <div class="telemetry-item score"><span>PONTOS</span><strong id="score">0000</strong></div>
+        </div>
+        <div id="overlay" class="overlay">
+          <p class="eyebrow" id="eyebrow">MISSÃO 01 <span>◆</span> TREINO DE VOO</p>
+          <h1 id="title">Patrulha<br><em>Orbital</em></h1>
+          <p id="description">Desvie dos destroços, derrube drones e pegue as cápsulas de armas para atravessar o setor.</p>
+          <fieldset class="camera-options">
+            <legend>VISÃO DE VOO</legend>
+            <label><input type="radio" name="camera" value="exterior" checked><span>Externa</span></label>
+            <label><input type="radio" name="camera" value="cabin"><span>Cabine</span></label>
+          </fieldset>
+          <div class="actions">
+            <button id="start" class="primary" type="button">Iniciar missão <span aria-hidden="true">↗</span></button>
+            <button id="vr" class="secondary" type="button" hidden>Entrar em VR</button>
+            <button id="ar" class="secondary" type="button" hidden>Realidade mista</button>
+          </div>
+          <p id="status" class="status" role="status"></p>
+        </div>
+        <button id="view-toggle" class="view-toggle secondary" type="button" hidden>Entrar na cabine</button>
+        <button id="pause" class="pause" type="button" hidden aria-label="Pausar missão">Ⅱ</button>
+      </section>
+      <footer class="controls">
+        <div><span>MANOBRAR</span><kbd>W A S D</kbd><span class="or">ou</span><kbd>↑ ← ↓ →</kbd></div>
+        <div><span>DISPARAR</span><kbd>Espaço</kbd></div>
+        <div><span>ESQUIVAR</span><kbd>Shift</kbd></div>
+        <div><span>CÂMERA</span><kbd>C</kbd></div>
+        <div><span>PAUSAR</span><kbd>Esc</kbd></div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

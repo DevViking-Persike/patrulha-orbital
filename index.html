@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <meta name="description" content="Jogue Patrulha Orbital, uma missão de treino de navegação espacial no navegador ou no Meta Quest.">
+  <link rel="icon" href="/media/marca.webp" type="image/webp">
+  <link rel="stylesheet" href="/src/vitrine.css">
+  <title>Órbita | Jogos educacionais</title>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap nav">
+      <a class="identity" href="/" aria-label="Órbita, início"><span class="mark" aria-hidden="true">✦</span><span>Órbita<small>Jogos educacionais</small></span></a>
+      <nav aria-label="Principal">
+        <a href="#jogo">O jogo</a>
+        <a href="#quest">Meta Quest <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap" id="jogo" aria-labelledby="game-name">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="label"><span class="light"></span> Treino de voo espacial</p>
+        <h1 id="game-name">Patrulha <em>Orbital</em></h1>
+        <p class="intro">Pilote uma interceptora, acompanhe os alertas do sonar e desvie dos destroços no setor Cérbero.</p>
+        <div class="actions">
+          <a class="button primary" href="/jogar/">Jogar no navegador <span aria-hidden="true">↗</span></a>
+          <a class="button secondary" href="#quest">Meta Quest <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="compatibility">Teclado no computador · Controles Touch no Quest</p>
+      </div>
+    </section>
+
+    <section class="wrap mission" aria-labelledby="mission-title">
+      <figure class="cabine">
+        <img src="/media/cabine.webp" width="1372" height="754" alt="Cabine da Patrulha Orbital com o sonar à esquerda, os dados de voo ao centro e as armas à direita" loading="lazy">
+        <figcaption><span class="light"></span> Vista de dentro da cabine</figcaption>
+      </figure>
+      <div class="mission-copy">
+        <p class="label">O que você pratica</p>
+        <h2 id="mission-title">Leia os instrumentos enquanto pilota.</h2>
+        <dl>
+          <div><dt>Navegação</dt><dd>Use o sonar para estimar a distância dos destroços e decidir quando desviar.</dd></div>
+          <div><dt>Leitura de painel</dt><dd>Acompanhe o escudo, o tempo e as armas sem perder de vista a rota.</dd></div>
+          <div><dt>Percepção espacial</dt><dd>Alterne entre a cabine e a câmera externa durante a mesma missão.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap quest" id="quest" aria-labelledby="quest-title">
+      <div class="quest-heading">
+        <p class="label"><span class="light"></span> Realidade virtual</p>
+        <h2 id="quest-title">Jogue no Meta Quest.</h2>
+        <p>Abra o jogo no navegador do headset e selecione <strong>Entrar em VR</strong>. Para a experiência nativa com cabine imersiva e modo de realidade mista, instale o APK pelo computador.</p>
+      </div>
+      <div class="quest-options">
+        <article>
+          <p class="label">WebXR</p>
+          <h3>Pelo navegador</h3>
+          <p>Use os controles Touch e escolha a visão da cabine ou a câmera externa no menu do jogo.</p>
+          <a class="button secondary" href="/jogar/">Abrir o jogo <span aria-hidden="true">↗</span></a>
+        </article>
+        <article>
+          <p class="label">APK para Meta Quest</p>
+          <h3>Pelo aplicativo</h3>
+          <p>Baixe o APK no computador, ative o modo desenvolvedor e conecte o Quest com um cabo USB de dados.</p>
+          <div class="actions">
+            <a class="button primary" href="/downloads/PatrulhaOrbital-Quest.apk" download>Baixar APK <span aria-hidden="true">↓</span></a>
+            <a class="checksum" href="/downloads/PatrulhaOrbital-Quest.apk.sha256" download>SHA-256</a>
+          </div>
+          <details>
+            <summary>Como instalar no headset</summary>
+            <ol>
+              <li>Ative o modo desenvolvedor no aplicativo Meta Horizon.</li>
+              <li>Conecte o Quest ao computador e autorize a depuração USB no headset.</li>
+              <li>No terminal, na pasta do download, execute <code>adb install -r PatrulhaOrbital-Quest.apk</code>.</li>
+              <li>Abra <strong>Patrulha Orbital</strong> na biblioteca, em <strong>Fontes desconhecidas</strong>.</li>
+            </ol>
+          </details>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div class="wrap"><a class="identity" href="/"><span class="mark" aria-hidden="true">✦</span>Órbita</a><span>Patrulha Orbital · Jogo de treino espacial</span></div></footer>
+</body>
+</html>

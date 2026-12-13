@@ -1,0 +1,32 @@
+{
+  "pulso": {
+    "name": "PULSO",
+    "description": "Tiro rápido",
+    "ammo": 0,
+    "speed": 49,
+    "interval": 0.16,
+    "lateral": [0],
+    "radius": 0.1,
+    "breaksRocks": false
+  },
+  "leque": {
+    "name": "LEQUE",
+    "description": "Três disparos abertos",
+    "ammo": 12,
+    "speed": 49,
+    "interval": 0.33,
+    "lateral": [-4.8, 0, 4.8],
+    "radius": 0.1,
+    "breaksRocks": false
+  },
+  "ion": {
+    "name": "ÍON",
+    "description": "Destrói destroços",
+    "ammo": 6,
+    "speed": 63,
+    "interval": 0.51,
+    "lateral": [0],
+    "radius": 0.18,
+    "breaksRocks": true
+  }
+}

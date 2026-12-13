@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - registry.yaml
+  - networkpolicy.yaml
+  - workload.yaml
+  - ingress.yaml
+images:
+  - name: 127.0.0.1:30500/orbita
+    newTag: dev-4bcbc193334efe44
+    digest: sha256:f3c02c106d24496d8f868abc7cd87ab6b437de19816b68dd532ee0fde3c8adca
