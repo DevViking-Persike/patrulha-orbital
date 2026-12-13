@@ -1,0 +1,408 @@
+# Gravidade de planetas e luas no voo
+
+> **Story:** `story-02-gravidade` · **Sprint:** `sprint-02-campanha-tres-fases`
+> Um arquivo por story: a story, as tasks (com a documentação de cada uma) e o
+> estado. O bloco de estado no fim é escrito só pelo `kanban.py`.
+
+## Story
+**Como** piloto da Interceptora **quero** sentir a atração de planetas e luas, na nave e nos destroços, **para** que os setores 2 e 3 peçam compensar a rota em vez de só desviar em linha reta.
+
+**Fora do escopo:** inércia do comando (o manche continua de resposta direta); vento solar; deriva própria dos destroços; tiros e cápsulas sofrendo gravidade; colisão com planeta ou lua (ficam fora do corredor); mudar a fase 1; edição Godot/APK.
+
+## Refinamento
+### Perguntas e respostas
+| # | Pergunta | Resposta | Quem respondeu |
+|---|---|---|---|
+| 1 | Quais efeitos de física entram? | Só gravidade: um planeta ou lua ao lado do corredor puxa a nave e os destroços, mais forte quanto mais perto. | dono |
+| 2 | Como a nave se move hoje? | Velocidade direta: comando × `MOVE_SPEED` (5,25 e 3,25 u/s), sem velocidade guardada (`src/mission.js:106-110`). | código |
+| 3 | Como os objetos se movem hoje? | Só em z, a 13 u/s (`src/mission.js:157`); x e y não mudam. | código |
+| 4 | O sonar considera o quê? | Linha reta: posição da nave projetada pelo comando atual e objeto parado em x e y (`src/mission.js:58-78`). Com gravidade ele erraria. | código |
+| 5 | Onde ficam os corpos? | Fase 2: o planeta Tártaro, fixo à direita e abaixo do corredor. Fase 3: luas que passam pelo corredor, alternando o lado. Fase 1: nenhum. | proposta do refinamento |
+| 6 | O jogador consegue vencer a atração? | Sempre: o validador reprova a fase em que a deriva de equilíbrio passa de 60% da velocidade da nave em algum ponto do corredor. | proposta do refinamento |
+| 7 | Tiros e cápsulas são puxados? | Não. Tiros são pulsos de energia e as cápsulas têm estabilizador. Destroços e drones são. | proposta do refinamento |
+| 8 | Regra que não pode quebrar? | Sem corpos (fase 1) tudo se comporta como hoje: os 22 testes de `test/mission.test.js` passam sem edição. | código + refinamento |
+| 9 | Como o dono confere? | Na fase 2, soltando o comando a nave escorrega para o planeta e os destroços fazem curva; o sonar da cabine continua acertando o aviso; na fase 3 cada lua puxa para o seu lado ao passar. QA no fechamento. | dono |
+
+Modelo (vale para todas as tasks):
+- **Atração** de um corpo `{ x, y, z, mu, soft }` num ponto `p`: com `r = corpo − p` em três dimensões, `a = mu × r / (|r|² + soft²)^1,5`. Só as componentes x e y são usadas (o voo é sobre trilho em z). Vários corpos se somam.
+- **Nave:** guarda uma deriva `(driftX, driftY)`. A cada passo: `deriva += (atração − STABILIZER × deriva) × dt`, com `STABILIZER = 1,5`; a posição anda `(comando + deriva) × dt` e continua presa aos limites. Em campo constante a deriva tende a `atração / 1,5`.
+- **Destroços e drones:** guardam `(vx, vy)`, que começam em 0 e somam `atração × dt` a cada passo, sem amortecimento.
+
+### Dúvidas em aberto
+- —
+
+### Riscos
+- Fase impossível por atração forte demais → T02 põe o limite de 60% no validador e o aplica às três fases.
+- O sonar avisar errado com rota curva → T05 exige que a previsão coincida com o que a simulação faz, cenário a cenário.
+- A fase 1 mudar → T03, T04 e T05 exigem resultado idêntico ao de hoje quando não há corpos.
+- `step` (20) e `advanceTarget` (17) acima do teto de complexidade → catraca; a gravidade entra em métodos próprios.
+- Desenho de planeta e luas sem teste de unidade → T06 testa a leitura do instrumento em função pura; o resto é QA.
+
+### Toca
+- [x] tela · [ ] auth · [ ] dados
+
+## Tasks
+<!-- 1 task = 1 commit. Uma seção `### TNN — título` por task, na ordem. -->
+
+### T01 — Campo gravitacional
+**Depende de:** — · **Escopo de escrita:** `src/sim/gravity.js`, `test/gravity.test.js`
+
+`src/sim/gravity.js` exporta `pullAt(bodies, point)`: devolve `{ x, y }` com a soma das atrações dos corpos no ponto `{ x, y, z }`, pela fórmula do modelo. Ignora corpo com `active === false`. `soft` ausente vale 0. Corpo exatamente em cima do ponto com `soft` 0 contribui com zero (nunca `NaN` nem infinito).
+
+**Aceite**
+- [ ] **Dado** nenhum corpo **quando** calculo a atração **então** recebo `{ x: 0, y: 0 }`
+- [ ] **Dado** um corpo ao lado do ponto **quando** calculo **então** a atração aponta para o corpo e vale `mu / d²` (com `soft` 0)
+- [ ] **Dado** o mesmo corpo **quando** o ponto chega mais perto **então** a atração aumenta
+- [ ] **Dado** dois corpos **quando** calculo **então** as atrações se somam
+- [ ] **Dado** um corpo em cima do ponto **quando** calculo **então** o resultado é finito
+
+**Entradas e saídas** (um teste por linha; comparar com tolerância de 1e-9)
+| Entrada | Saída esperada |
+|---|---|
+| `pullAt([], { x: 0, y: 0, z: -5 })` | `{ x: 0, y: 0 }` |
+| corpo `{ x: 10, y: 0, z: -5, mu: 100 }`, ponto `(0, 0, -5)` | `{ x: 1, y: 0 }` |
+| mesmo corpo, ponto `(5, 0, -5)` | `{ x: 4, y: 0 }` |
+| corpo `{ x: 0, y: -10, z: -5, mu: 100 }`, ponto `(0, 0, -5)` | `{ x: 0, y: -1 }` |
+| corpo `{ x: -10, y: 0, z: -5, mu: 100 }`, ponto `(0, 0, -5)` | `{ x: -1, y: 0 }` |
+| corpo `{ x: 10, y: 0, z: 5, mu: 100 }`, ponto `(0, 0, -5)` (afastado 10 em z) | `x` = `100 × 10 / 200^1,5` ≈ 0,35355; `y` 0 |
+| corpo `{ x: 3, y: 4, z: -5, mu: 250 }`, ponto `(0, 0, -5)` | `{ x: 6, y: 8 }` |
+| corpos em `x: 10` e `x: -10`, mesma `mu` | `{ x: 0, y: 0 }` |
+| corpos em `(10, 0)` e `(0, 10)`, `mu` 100 | `{ x: 1, y: 1 }` |
+| corpo `{ x: 10, y: 0, z: -5, mu: 100, soft: 10 }`, ponto `(0, 0, -5)` | `x` = `1000 / 200^1,5` ≈ 0,35355 |
+| corpo em cima do ponto, `soft: 2` | `{ x: 0, y: 0 }` |
+| corpo em cima do ponto, sem `soft` | `{ x: 0, y: 0 }` |
+| corpo com `active: false` | não conta |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T02 — Corpos celestes das fases
+**Depende de:** T01 · **Escopo de escrita:** `src/sim/levels.js`, `src/mission.js`, `test/bodies.test.js`
+
+Dados (`src/sim/levels.js`): cada fase ganha `bodies`, lista de `{ name, x, y, mu, soft, radius, at? }`. Sem `at` o corpo é **fixo** (fica ao lado da nave, em z = `PLAYER_Z`, a fase toda). Com `at` ele **passa**: entra em z = −59 quando o tempo chega a `at` e se aproxima a 13 u/s.
+- Fase 1: `[]`. Fase 2: um corpo fixo `Tártaro` com x > 0 e y < 0. Fase 3: pelo menos 4 luas que passam, alternando o sinal de x.
+- Valores de partida (ajuste até o validador aceitar): Tártaro `{ x: 11, y: -3, mu: 200, soft: 2, radius: 6 }`; luas `{ x: ±8.5, y: ±1, mu: 110, soft: 1.5, radius: 2.5 }` em `at` 8, 20, 32, 44 e 56.
+
+Validador (`validateLevel` ganha regras; fase sem `bodies` continua válida):
+(f) `mu > 0`, `radius > 0`, `soft ≥ 0`; (g) corpo fora do corredor: `|x| − radius ≥ LIMIT.x + 0,5` ou `|y| − radius ≥ LIMIT.y + 0,5`; (h) corpos que passam com `at` crescente, pelo menos 6 s entre um e outro e `at ≤ duration − 5`; (i) atração vencível: somando os corpos fixos com cada corpo que passa (um por vez, no ponto mais próximo, z = `PLAYER_Z`), em cada um dos 9 pontos da grade `x ∈ {−LIMIT.x, 0, LIMIT.x}` × `y ∈ {−LIMIT.y, 0, LIMIT.y}` vale `|atração.x| / STABILIZER ≤ 0,6 × MOVE_SPEED.x` e `|atração.y| / STABILIZER ≤ 0,6 × MOVE_SPEED.y`.
+
+Missão (`src/mission.js`): exporta `STABILIZER = 1.5` e `MOVE_SPEED`. `reset` monta `mission.bodies` a partir de `level.bodies` (fase sem `bodies` → `[]`), cada item `{ active, name, x, y, z, mu, soft, radius }`. Fixo: ativo desde o início, z = `PLAYER_Z`, não se move. Que passa: inativo até `elapsed ≥ at`; entra em z = −59 e avança `APPROACH_SPEED × dt` por passo (como as ondas, já avança no passo em que entra); sai (inativo) quando z > 49.
+
+**Aceite**
+- [ ] **Dado** as três fases **quando** leio `bodies` **então** a fase 1 não tem corpos, a fase 2 tem o Tártaro fixo à direita e abaixo, e a fase 3 tem pelo menos 4 luas alternando o lado
+- [ ] **Dado** as três fases **quando** chamo `validateLevel` **então** recebo lista vazia
+- [ ] **Dado** um corpo dentro do corredor, com massa inválida ou forte demais **quando** valido **então** recebo um problema que cita o defeito
+- [ ] **Dado** uma fase com corpo fixo **quando** a missão roda **então** o corpo está ativo desde o início e não sai do lugar
+- [ ] **Dado** uma fase com corpo que passa **quando** o tempo chega ao `at` **então** ele entra ao longe, se aproxima a 13 u/s e some depois de passar
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `LEVELS[0].bodies` | `[]` |
+| `LEVELS[1].bodies` | 1 corpo, `name` `'Tártaro'`, sem `at`, `x > 0`, `y < 0` |
+| `LEVELS[2].bodies` | ≥ 4 corpos, todos com `at`, sinal de `x` alternando |
+| `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
+| fase válida com `bodies: [{ name: 'P', x: 11, y: -3, mu: 200, soft: 2, radius: 6 }]` | `[]` |
+| corpo `{ x: 5, y: 0, mu: 5, soft: 1, radius: 2 }` (encosta no corredor) | 1 problema; o texto contém `corredor` |
+| corpo `{ x: 0, y: 6, mu: 20, soft: 1, radius: 2 }` (acima do corredor) | `[]` |
+| corpo com `mu: 0` | 1 problema; o texto contém `massa` |
+| corpo com `radius: 0` | 1 problema; o texto contém `raio` |
+| corpo `{ x: 11, y: 0, mu: 2000, soft: 2, radius: 6 }` | problema; o texto contém `atração` |
+| corpos que passam em `at` 10 e 13 | 1 problema; o texto contém `intervalo` |
+| corpo que passa em `at: 58` numa fase de 60 s | 1 problema; o texto contém `fim` |
+| missão em fase sem `bodies` | `mission.bodies` é `[]` |
+| missão com corpo fixo, depois de 2 s | `active` true, `z` = `PLAYER_Z`, `x` e `y` iguais aos do dado |
+| missão com corpo `at: 2`, depois de 1 s | `active` false |
+| mesmo corpo, depois de 3 s | `active` true, `z` ≈ −59 + 13 × 1 (tolerância 0,7) |
+| mesmo corpo, depois de 12 s | `active` false |
+| `reset()` depois disso | corpo volta inativo, à espera do `at` |
+| `STABILIZER` e `MOVE_SPEED` | `1.5` e `{ x: 5.25, y: 3.25 }` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T03 — A nave deriva com a gravidade
+**Depende de:** T02 · **Escopo de escrita:** `src/mission.js`, `test/drift.test.js`
+
+`mission.driftX` e `mission.driftY` começam em 0. A cada passo em voo: atração no ponto da nave (`x`, `y`, `PLAYER_Z`) pelos corpos ativos; `deriva += (atração − STABILIZER × deriva) × dt`; a nave anda `(comando + deriva) × dt` e fica dentro de `LIMIT`. `moveX`/`moveY` continuam sendo só a velocidade do comando.
+
+Nos exemplos: `P` = `{ duration: 60, formations: [], bodies: [{ name: 'P', x: 11, y: 0, mu: 200, soft: 2, radius: 6 }] }`; passos de 0,05 s.
+
+**Aceite**
+- [ ] **Dado** um planeta à direita e o comando solto **quando** o tempo passa **então** a nave escorrega para a direita
+- [ ] **Dado** o mesmo planeta **quando** seguro o comando todo para a esquerda **então** a nave vai para a esquerda (o piloto vence a atração)
+- [ ] **Dado** um campo constante **quando** o tempo passa **então** a deriva tende a `atração / 1,5`
+- [ ] **Dado** uma fase sem corpos **quando** voo **então** a nave se move exatamente como hoje e a deriva fica em 0
+- [ ] **Dado** a nave encostada no limite **quando** a atração empurra para fora **então** ela não sai do corredor
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| fase `P`, sem comando, 40 passos | `x > 0.5`, `driftX > 0`, `y` 0 |
+| fase com o corpo em `y: -11` (x 0), sem comando, 40 passos | `y < -0.3`, `driftY < 0`, `x` 0 |
+| fase `P`, comando `x: -1`, 20 passos | `x < -2.5` |
+| fase `P`, comando `x: 1`, 20 passos | `x` = `LIMIT.x` |
+| corpo `{ x: 1000, y: 0, mu: 3000000, soft: 0, radius: 1 }` (≈ 3 u/s² em todo o corredor), sem comando, 200 passos | `driftX` entre 1,96 e 2,04 |
+| fase sem corpos, sem comando, 40 passos | `x` 0, `y` 0, `driftX` 0, `driftY` 0 |
+| fase sem corpos, comando `x: 1`, 2 passos | `x` = 0,525 (tolerância 1e-9), como hoje |
+| fase `P`, depois de 40 passos, `reset()` | `driftX` 0, `driftY` 0, `x` 0 |
+| fase `P`, `moveX` depois de um passo sem comando | `0` |
+| `test/mission.test.js` | os 22 passam sem edição |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T04 — Destroços e drones fazem curva
+**Depende de:** T03 · **Escopo de escrita:** `src/mission.js`, `test/curve.test.js`
+
+Todo objeto entra com `vx` 0 e `vy` 0 (inclusive quando o item do reservatório é reaproveitado). A cada passo, `drone` e `rock` somam `atração × dt` em `(vx, vy)` e andam `(vx, vy) × dt` em x e y; a atração é calculada no ponto do objeto (`x`, `y`, `z`). Cápsulas e tiros não são puxados. Colisão, coleta e acerto de tiro usam a posição já curvada.
+
+Nos exemplos: `P` como na T03, com `formations: [{ at: 0, objects: [...] }]`; passos de 0,05 s.
+
+**Aceite**
+- [ ] **Dado** um planeta à direita **quando** um destroço ou drone atravessa o setor **então** ele ganha velocidade para a direita e muda de x
+- [ ] **Dado** o mesmo planeta **quando** uma cápsula ou um tiro atravessa **então** segue reto
+- [ ] **Dado** uma fase sem corpos **quando** os objetos atravessam **então** x e y não mudam, como hoje
+- [ ] **Dado** um item reaproveitado do reservatório **quando** entra de novo **então** começa sem velocidade lateral
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `P` com `['rock', 0, 0]`, 40 passos | `rock.x > 0`, `rock.vx > 0`, `rock.y` 0 |
+| `P` com `['drone', -2, 0]`, 40 passos | `drone.x > -2`, `drone.vx > 0` |
+| corpo em `y: -11`, `['rock', 0, 0]`, 40 passos | `rock.y < 0`, `rock.vy < 0` |
+| `P` com `['leque', 0, 0]`, 40 passos | `x` 0 e `y` 0 |
+| `P`, tiro disparado no primeiro passo, 10 passos depois | `shot.x` igual ao do disparo |
+| fase sem corpos com `['rock', 1, 0.5]`, 40 passos | `x` 1, `y` 0.5, `vx` 0, `vy` 0 |
+| `P`: um `rock` cruza a nave e some; a onda seguinte reaproveita o item | entra com `vx` 0 e `vy` 0 |
+| `P` com `['rock', 0, 0]`: quanto mais passos, maior `vx` (20 × 40 passos) | `vx` aos 40 > `vx` aos 20 |
+| `test/mission.test.js` | os 22 passam sem edição |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T05 — O sonar prevê a rota curva
+**Depende de:** T04 · **Escopo de escrita:** `src/mission.js`, `test/sonar-gravity.test.js`
+
+- `mission.projectedPosition(seconds)`: onde a nave estará mantendo o comando atual, **incluindo** a deriva e o movimento dos corpos que passam.
+- `mission.collisionThreat()`: prevê o caminho de cada destroço e drone com a gravidade e devolve o mais próximo que vai cruzar a nave; `seconds` continua sendo profundidade / 13.
+- A previsão integra com o mesmo passo do voo (0,05 s), para coincidir com a simulação. Sem corpos ativos, o resultado é o de hoje (fórmula direta).
+
+Nos exemplos: `P` como na T03.
+
+**Aceite**
+- [ ] **Dado** uma fase sem corpos **quando** consulto o sonar **então** a previsão é idêntica à de hoje
+- [ ] **Dado** um planeta à direita e o comando solto **quando** peço a posição projetada **então** ela coincide com onde a nave realmente chega
+- [ ] **Dado** um planeta à direita **quando** um destroço que passaria ao lado é puxado para a rota **então** o sonar o aponta como colisão
+- [ ] **Dado** um planeta à direita **quando** um destroço em linha reta com a nave é levado para fora da rota **então** o sonar não o aponta
+- [ ] **Dado** qualquer cenário da tabela **quando** comparo o aviso com o que acontece ao voar sem mudar o comando **então** os dois coincidem
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| fase sem corpos, `rock` em `(0, 0, PLAYER_Z − 26)` | ameaça é o `rock`, `seconds` 2 (tolerância 1e-9) |
+| fase sem corpos, `moveX = 5.25`, `projectedPosition(0.4)` | `x` 2,1 (tolerância 1e-9) |
+| fase sem corpos, `moveX = 5.25`, `projectedPosition(2)` | `x` = `LIMIT.x` |
+| fase `P`, sem comando: `projectedPosition(2)` × posição real depois de 40 passos | diferença menor que 0,05 em x e em y |
+| fase `P`, comando `x: -1` mantido: `projectedPosition(1)` × posição real depois de 20 passos | diferença menor que 0,05 |
+| fase `P`, sem comando, um `rock` por vez em `z = PLAYER_Z − 26` e `x` ∈ {−3, −2, −1, −0,7, 0,4, 0,7, 1,4, 2, 3}: `collisionThreat()` aponta o `rock`? depois 45 passos sem comando: perdeu escudo? | as duas respostas são iguais nos 9 casos |
+| os mesmos 9 casos | colisão em `x` 0,4, 0,7 e 1,4; sem colisão nos outros seis (todos com folga de pelo menos 0,25 sobre o alcance de 0,92) |
+| fase `P`, `rock` em `x` 1,4 (em linha reta, com a nave parada, passaria a 1,4: fora do alcance) | é ameaça: a nave escorrega até a rota dele |
+| fase `P`, `rock` em `x` −0,7 (em linha reta acertaria a nave parada) | não é ameaça: a nave sai da rota dele |
+| fase `P`, `leque` na rota | cápsula nunca é ameaça |
+| fase `P`, dois `rock` na rota a profundidades 13 e 26 | a ameaça é o mais próximo |
+| `test/mission.test.js` | os 22 passam sem edição |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T06 — Gravidade na tela
+**Depende de:** T05 · **Escopo de escrita:** `src/sim/instruments.js`, `test/instruments.test.js`, `src/scene.js`, `src/cabin-instruments.js`, `src/main.js`, `src/style.css`, `jogar/index.html`
+
+`src/sim/instruments.js` exporta `gravityReadout(mission)` (função pura): `{ active, strength, arrow, name, text }`.
+- Atração no ponto da nave pelos corpos ativos; `strength` = `min(1, |atração| / STABILIZER / (0,6 × MOVE_SPEED.x))`.
+- `active` quando `strength ≥ 0,05`.
+- `arrow`: uma de `→ ↗ ↑ ↖ ← ↙ ↓ ↘`, pelo setor de 45° da direção da atração (y positivo é para cima).
+- `name`: nome, em maiúsculas, do corpo que mais puxa.
+- `text`: `'TÁRTARO 62% →'` quando ativo; `'GRAVIDADE —'` quando não.
+
+Ligação (build na entrega e QA no fechamento):
+- `src/scene.js`: uma esfera por corpo ativo, do tamanho do `radius`, posicionada como os demais objetos nos modos tela, VR e mesa; o painel 3D mostra o `text`.
+- `src/cabin-instruments.js`: a tela do sonar mostra a seta e o texto da atração (a rota tracejada já sai curva pela T05).
+- `jogar/index.html`, `src/style.css`, `src/main.js`: a telemetria ganha o item `GRAVIDADE` com o `text`.
+
+**Aceite**
+- [ ] **Dado** nenhum corpo ativo **quando** leio o instrumento **então** ele está inativo e mostra `GRAVIDADE —`
+- [ ] **Dado** um corpo puxando **quando** leio **então** recebo o nome do corpo, a força em porcentagem e a seta na direção da atração
+- [ ] **Dado** dois corpos **quando** leio **então** o nome é o do que puxa mais
+- [ ] **Dado** a fase 2 no navegador **quando** jogo **então** vejo o planeta à direita, o item GRAVIDADE com nome, porcentagem e seta, e os destroços fazendo curva (QA)
+- [ ] **Dado** a fase 3 **quando** uma lua passa **então** ela aparece do lado certo e o item GRAVIDADE acompanha (QA)
+- [ ] **Dado** a fase 1 **quando** jogo **então** o item mostra `GRAVIDADE —` e nada mais muda (QA)
+
+**Entradas e saídas** (um teste por linha; nos exemplos o corpo fica a 1000 de distância, então a atração no ponto da nave é `mu / 1 000 000`)
+| Entrada | Saída esperada |
+|---|---|
+| missão sem corpos | `active` false, `strength` 0, `text` `'GRAVIDADE —'` |
+| corpo `Tártaro` em `x: 1000`, `mu: 2362500` (atração 2,3625 = metade do máximo) | `active` true, `strength` 0,5 (tolerância 0,01), `arrow` `'→'`, `name` `'TÁRTARO'`, `text` `'TÁRTARO 50% →'` |
+| corpo em `x: -1000` | `arrow` `'←'` |
+| corpo em `y: 1000` | `arrow` `'↑'` |
+| corpo em `y: -1000` | `arrow` `'↓'` |
+| corpo em `(1000, 1000)` | `arrow` `'↗'` |
+| corpo em `(-1000, -1000)` | `arrow` `'↙'` |
+| corpo em `(-1000, 1000)` e em `(1000, -1000)` | `'↖'` e `'↘'` |
+| `mu: 9000000` (acima do máximo) | `strength` 1, `text` termina em `'100% →'` |
+| `mu: 100000` (2% do máximo) | `active` false, `text` `'GRAVIDADE —'` |
+| corpo `A` fraco à esquerda e `B` forte à direita | `name` `'B'`, `arrow` `'→'` |
+| corpo com `active: false` | não conta |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+## Estado
+<!-- tdd:estado:inicio -->
+```json
+{
+  "schema": 1,
+  "sprint": "sprint-02-campanha-tres-fases",
+  "story": "story-02-gravidade",
+  "status": "refinamento",
+  "modo": null,
+  "publicada": false,
+  "limite_voltas": 3,
+  "toca": {
+    "tela": true,
+    "auth": false,
+    "dados": false
+  },
+  "aprovacoes": [],
+  "tasks": {
+    "T01": {
+      "titulo": "Campo gravitacional",
+      "depende_de": [],
+      "escopo": [
+        "src/sim/gravity.js",
+        "test/gravity.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T02": {
+      "titulo": "Corpos celestes das fases",
+      "depende_de": [
+        "T01"
+      ],
+      "escopo": [
+        "src/sim/levels.js",
+        "src/mission.js",
+        "test/bodies.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T03": {
+      "titulo": "A nave deriva com a gravidade",
+      "depende_de": [
+        "T02"
+      ],
+      "escopo": [
+        "src/mission.js",
+        "test/drift.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T04": {
+      "titulo": "Destroços e drones fazem curva",
+      "depende_de": [
+        "T03"
+      ],
+      "escopo": [
+        "src/mission.js",
+        "test/curve.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T05": {
+      "titulo": "O sonar prevê a rota curva",
+      "depende_de": [
+        "T04"
+      ],
+      "escopo": [
+        "src/mission.js",
+        "test/sonar-gravity.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T06": {
+      "titulo": "Gravidade na tela",
+      "depende_de": [
+        "T05"
+      ],
+      "escopo": [
+        "src/sim/instruments.js",
+        "test/instruments.test.js",
+        "src/scene.js",
+        "src/cabin-instruments.js",
+        "src/main.js",
+        "src/style.css",
+        "jogar/index.html"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    }
+  },
+  "fechamento": {
+    "rodada": 0,
+    "pendentes": [],
+    "voltas": {},
+    "nos": {},
+    "historico": []
+  },
+  "parada": null
+}
+```
+<!-- tdd:estado:fim -->

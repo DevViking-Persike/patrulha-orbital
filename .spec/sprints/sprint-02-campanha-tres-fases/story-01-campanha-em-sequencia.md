@@ -1,0 +1,310 @@
+# Campanha de três fases em sequência
+
+> **Story:** `story-01-campanha-em-sequencia` · **Sprint:** `sprint-02-campanha-tres-fases`
+> Um arquivo por story: a story, as tasks (com a documentação de cada uma) e o
+> estado. O bloco de estado no fim é escrito só pelo `kanban.py`.
+
+## Story
+**Como** piloto da Interceptora **quero** atravessar três setores em sequência, cada um mais longo e mais cheio que o anterior, **para** ter uma campanha com começo, meio e fim em vez de uma missão única de 45 segundos.
+
+**Fora do escopo:** gravidade (story 02); looping e barreiras (story 03); salvar progresso ou recorde; escolher a fase no menu; edição Godot/APK; novos inimigos e novas armas; mudar qualquer regra da fase 1.
+
+## Refinamento
+### Perguntas e respostas
+| # | Pergunta | Resposta | Quem respondeu |
+|---|---|---|---|
+| 1 | O que acontece ao vencer uma fase? | Vencer a 1 abre a 2 e depois a 3; a pontuação acumula; perder repete a fase atual; fechar a página recomeça da fase 1. Nada fica salvo. | dono |
+| 2 | Em qual edição? | Só navegador/WebXR (Three.js). O APK Godot fica com a missão única. | dono |
+| 3 | De onde vêm as formações hoje? | De `src/formations.json` (14 ondas, última aos 40 s), importado em `src/mission.js:1` e percorrido em `src/mission.js:125`. | código |
+| 4 | Onde está a duração? | Constante `DURATION = 45` em `src/mission.js:5`; aparece no relógio (`src/main.js:81`) e no painel da cena (`src/scene.js:409`). | código |
+| 5 | Quantos objetos cabem ao mesmo tempo? | 16 (`src/mission.js:31`). O que não cabe é descartado em silêncio (`src/mission.js:128`). Cada objeto fica ativo 54/13 ≈ 4,15 s (de z = −59 até z = −5 a 13 u/s). | código |
+| 6 | Que regra não pode quebrar? | A fase 1 é a missão atual, sem mudança: os 22 testes de `test/mission.test.js` passam sem serem editados. | código + refinamento |
+| 7 | Nomes e durações das fases? | 1 «Cinturão de Cérbero» 45 s · 2 «Maré de Tártaro» 60 s · 3 «Luas de Hécate» 75 s. | proposta do refinamento, aprovada junto com a story |
+| 8 | Fase inválida (onda fora de ordem, objeto fora do corredor, tipo desconhecido)? | O validador devolve a lista de problemas; as três fases do jogo têm de sair com lista vazia. | proposta do refinamento |
+| 9 | Como o dono confere? | Jogando no navegador: vencer a fase 1 mostra «Próxima fase» e abre a 2; perder na 2 oferece «Repetir fase» e mantém os pontos da 1; vencer a 3 mostra «Campanha concluída» com o total. O QA do fechamento percorre esse roteiro. | dono |
+
+### Dúvidas em aberto
+- —
+
+### Riscos
+- A fase 1 mudar sem querer ao parametrizar a missão → T02 exige os 22 testes de caracterização intactos e passando.
+- Formações novas estourarem o reservatório de 16 objetos (onda some sem aviso) → T01 valida o pico de objetos simultâneos de cada fase.
+- Código de tela (`main.js`, `scene.js`) não roda em teste de unidade → T04 tira os textos e o relógio para funções puras testadas; a ligação é conferida pelo build na entrega e pelo QA no fechamento.
+- `Mission.step` (complexidade 20) e `advanceTarget` (17) já estão acima do teto de 10 → vale a catraca: não podem piorar; T02 deve extrair a entrada das ondas em vez de engordar `step`.
+
+### Toca
+- [x] tela · [ ] auth · [ ] dados
+
+## Tasks
+<!-- 1 task = 1 commit. Uma seção `### TNN — título` por task, na ordem. -->
+
+### T01 — Fases como dados e validador de fase
+**Depende de:** — · **Escopo de escrita:** `src/sim/levels.js`, `src/levels/fase-2.json`, `src/levels/fase-3.json`, `test/levels.test.js`
+
+`src/sim/levels.js` exporta:
+- `LEVELS`: as três fases, na ordem, cada uma `{ id, number, name, duration, formations }`:
+  `cerbero` · 1 · «Cinturão de Cérbero» · 45 · o conteúdo de `src/formations.json` (o mesmo arquivo, sem cópia);
+  `tartaro` · 2 · «Maré de Tártaro» · 60 · `src/levels/fase-2.json`;
+  `hecate` · 3 · «Luas de Hécate» · 75 · `src/levels/fase-3.json`.
+- `validateLevel(level)`: devolve um array de textos, um por problema; vazio = fase válida. Não lança.
+
+Formato das ondas igual ao de hoje: `{ "at": segundos, "objects": [[tipo, x, y], …] }`. `levels.js` pode importar de `mission.js` (`LIMIT`, `isPickup`), mas `mission.js` **não** importa de `levels.js`.
+
+Regras do validador: (a) `at` ≥ 0 e nunca menor que o da onda anterior; (b) última onda até `duration − 5`; (c) tipo é `drone`, `rock` ou uma cápsula (`isPickup`); (d) `|x| ≤ LIMIT.x` e `|y| ≤ LIMIT.y`; (e) em nenhuma janela de 4,16 s entram mais de 16 objetos.
+
+**Aceite**
+- [ ] **Dado** o módulo de fases **quando** leio `LEVELS` **então** há três fases com os ids, números, nomes e durações acima, e a fase 1 usa exatamente as formações de `src/formations.json`
+- [ ] **Dado** cada fase de `LEVELS` **quando** chamo `validateLevel` **então** recebo lista vazia
+- [ ] **Dado** a fase 2 **quando** conto o conteúdo **então** há pelo menos 18 ondas, 24 drones, 1 cápsula `leque` e 1 cápsula `ion`
+- [ ] **Dado** a fase 3 **quando** conto o conteúdo **então** há pelo menos 24 ondas, 34 drones, 2 cápsulas `leque` e 2 cápsulas `ion`
+- [ ] **Dado** uma fase com defeito **quando** chamo `validateLevel` **então** recebo um problema que cita o defeito (ordem, fim, tipo, limite ou reservatório)
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `LEVELS.map(l => l.id)` | `['cerbero', 'tartaro', 'hecate']` |
+| `LEVELS.map(l => l.number)` e `LEVELS.map(l => l.duration)` | `[1, 2, 3]` e `[45, 60, 75]` |
+| `LEVELS.map(l => l.name)` | `['Cinturão de Cérbero', 'Maré de Tártaro', 'Luas de Hécate']` |
+| `LEVELS[0].formations` | `deepEqual` ao JSON de `src/formations.json` |
+| `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
+| contagens da fase 2 (ondas, drones, `leque`, `ion`) | ≥ 18, ≥ 24, ≥ 1, ≥ 1 |
+| contagens da fase 3 (ondas, drones, `leque`, `ion`) | ≥ 24, ≥ 34, ≥ 2, ≥ 2 |
+| fase válida mínima `{ duration: 30, formations: [{ at: 1, objects: [['drone', 0, 0]] }] }` | `[]` |
+| ondas com `at` 10 e depois 8 | 1 problema; o texto contém `ordem` |
+| onda com `at: -1` | 1 problema; o texto contém `ordem` |
+| `duration: 30` e onda em `at: 27` | 1 problema; o texto contém `fim` |
+| `duration: 30` e onda em `at: 25` | `[]` (o limite entra) |
+| objeto `['asteroide', 0, 0]` | 1 problema; o texto contém `tipo` |
+| objeto `['rock', 3.5, 0]` | 1 problema; o texto contém `limite` |
+| objeto `['rock', 0, -1.7]` | 1 problema; o texto contém `limite` |
+| objeto `['rock', 3.4, 1.64]` | `[]` (a borda entra) |
+| duas ondas a 1 s uma da outra com 9 e 8 objetos | 1 problema; o texto contém `reservatório` |
+| duas ondas a 5 s uma da outra com 9 e 8 objetos | `[]` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T02 — A missão joga a fase recebida
+**Depende de:** T01 · **Escopo de escrita:** `src/mission.js`, `test/mission-level.test.js`
+
+- `mission.reset(state = 'running', level)`: com `level`, passa a jogar essa fase; sem `level`, repete a última fase usada. Uma `Mission` nova começa na fase 1 (formações de `src/formations.json`, 45 s).
+- `mission.level` é a fase em jogo e `mission.duration` é `level.duration`.
+- As ondas saem de `level.formations`; o tempo para em `level.duration`; vence quem chega lá com escudo.
+- `DURATION` continua exportado e vale 45. `mission.js` não importa `src/sim/levels.js` (a fase chega por parâmetro).
+
+**Aceite**
+- [ ] **Dado** uma missão nova **quando** leio `duration` **então** vale 45 e a primeira onda é a de `src/formations.json`
+- [ ] **Dado** uma fase de 60 s passada em `reset` **quando** o tempo chega a 60 com escudo **então** o estado é `won`; aos 45,5 s ainda é `running`
+- [ ] **Dado** uma fase passada em `reset` **quando** o tempo chega ao `at` de uma onda **então** os objetos dessa onda entram em z = −59
+- [ ] **Dado** uma fase já jogada **quando** chamo `reset()` sem fase **então** a mesma fase recomeça do zero
+- [ ] **Dado** o arquivo `test/mission.test.js` **quando** rodo os testes **então** os 22 passam sem o arquivo ter sido editado
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `new Mission().duration` | `45` |
+| `new Mission().level.formations` | `deepEqual` ao JSON de `src/formations.json` |
+| `F = { duration: 60, formations: [{ at: 1, objects: [['rock', 1, 0.5]] }] }`; `reset('running', F)`; 21 passos de 0,05 s | 1 objeto ativo, `kind` `rock`, `x` 1, `y` 0.5 |
+| mesma `F`; 19 passos de 0,05 s | nenhum objeto ativo |
+| mesma `F`; `elapsed = 59.99`; passo de 0,05 s | `state` `won`, `elapsed` 60 |
+| mesma `F`; `elapsed = 45.5`; passo de 0,05 s | `state` `running` |
+| mesma `F`; `reset('running', F)` e leio `duration` e `level` | `60` e o próprio `F` |
+| depois de jogar `F`, `reset()` | `duration` 60, `elapsed` 0, `waveIndex` 0, `state` `running` |
+| depois de jogar `F`, `reset('ready')` | `state` `ready`, `duration` 60 |
+| `DURATION` | `45` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T03 — Campanha em sequência
+**Depende de:** T02 · **Escopo de escrita:** `src/sim/campaign.js`, `test/campaign.test.js`
+
+`src/sim/campaign.js` exporta `class Campaign`:
+- `new Campaign(levels = LEVELS)` começa com `index` 0, `banked` 0 e `status` `ready`.
+- `campaign.level` é `levels[index]`.
+- `campaign.begin(mission)`: se `status` é `complete`, volta para a fase 1 com `banked` 0; depois chama `mission.reset('running', campaign.level)` e põe `status` em `playing`.
+- `campaign.settle(mission)`: só age com `status` `playing` e missão `won` ou `lost` (chamar de novo não conta duas vezes).
+  venceu e há próxima fase → `banked += mission.score`, `index += 1`, `status` `next`;
+  venceu a última → `banked += mission.score`, `status` `complete`;
+  perdeu → `status` `retry`, `index` e `banked` não mudam.
+- `campaign.total(mission)`: `banked` mais `mission.score` enquanto `status` é `playing`; fora disso, só `banked`.
+- `campaign.restart(mission)`: `index` 0, `banked` 0, `status` `ready` e `mission.reset('ready', levels[0])`.
+
+**Aceite**
+- [ ] **Dado** a campanha na fase 1 **quando** a missão é vencida com 300 pontos **então** a fase atual passa a ser a 2, `banked` vale 300 e `status` é `next`
+- [ ] **Dado** a campanha na fase 2 com 300 guardados **quando** a missão é perdida com 200 pontos **então** continua na fase 2, `banked` segue 300 e `status` é `retry`
+- [ ] **Dado** a campanha na fase 3 **quando** a missão é vencida **então** `status` é `complete` e o total soma as três fases
+- [ ] **Dado** a campanha concluída **quando** começo de novo **então** volta à fase 1 com total 0
+- [ ] **Dado** uma missão terminada **quando** `settle` é chamado várias vezes **então** os pontos entram uma vez só
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `new Campaign()` | `index` 0, `banked` 0, `status` `ready`, `level` é `LEVELS[0]` |
+| `begin(mission)` | `status` `playing`; `mission.state` `running`; `mission.level` é `LEVELS[0]` |
+| jogando a fase 1, `mission.score = 300`, `mission.state = 'won'`, `settle(mission)` | `index` 1, `banked` 300, `status` `next` |
+| em seguida `settle(mission)` de novo | `index` 1, `banked` 300 (nada muda) |
+| em seguida `begin(mission)` | `mission.level` é `LEVELS[1]`, `mission.duration` 60, `mission.score` 0 |
+| jogando a fase 2 com `banked` 300, `score = 200`, `state = 'lost'`, `settle` | `index` 1, `banked` 300, `status` `retry` |
+| em seguida `begin(mission)` | `mission.level` é `LEVELS[1]`, `status` `playing` |
+| jogando a fase 3 com `banked` 700, `score = 500`, `state = 'won'`, `settle` | `index` 2, `banked` 1200, `status` `complete` |
+| em seguida `begin(mission)` | `index` 0, `banked` 0, `mission.level` é `LEVELS[0]` |
+| `settle(mission)` com `mission.state = 'running'` | nada muda, `status` `playing` |
+| `total(mission)` jogando, `banked` 300 e `score` 150 | `450` |
+| `total(mission)` com `status` `next`, `banked` 300 e `score` 300 | `300` |
+| `restart(mission)` no meio da fase 2 | `index` 0, `banked` 0, `status` `ready`, `mission.state` `ready`, `mission.level` é `LEVELS[0]` |
+| `new Campaign([A, B])` com duas fases de teste, vence a segunda | `status` `complete` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T04 — Textos da campanha e ligação com a tela
+**Depende de:** T03 · **Escopo de escrita:** `src/sim/screen.js`, `test/screen.test.js`, `src/main.js`, `src/scene.js`, `jogar/index.html`, `README.md`
+
+`src/sim/screen.js` exporta funções puras (sem DOM):
+- `clockText(seconds)`: `mm:ss` arredondando para cima; nunca negativo.
+- `missionLabel(level)`: `MISSÃO 0N` com dois dígitos.
+- `screenModel(campaign, mission)`: `{ eyebrow, title, description, action }` conforme a tabela. Com tudo `ready`, `title` e `description` são `null` (a página mantém o título e o texto de abertura).
+
+Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fechamento):
+- `src/main.js` cria uma `Campaign`; o botão principal e o gatilho no modo imersivo chamam `campaign.begin(mission)` (ou continuam, se pausado); ao terminar a missão chama `campaign.settle(mission)`; a sobreposição usa `screenModel`; o relógio usa `clockText(mission.duration - mission.elapsed)`; os pontos mostram `campaign.total(mission)`; sair do modo imersivo chama `campaign.restart(mission)`.
+- `src/scene.js`: o painel 3D usa `mission.duration` no lugar de `DURATION` e mostra o nome da fase.
+- `jogar/index.html`: o rótulo do cabeçalho (`.sector`) ganha um `id` e passa a mostrar o nome da fase em jogo.
+- `README.md`: a abertura passa a descrever a campanha de três fases.
+
+**Aceite**
+- [ ] **Dado** um tempo em segundos **quando** chamo `clockText` **então** recebo `mm:ss` arredondado para cima e nunca negativo
+- [ ] **Dado** a campanha em cada situação (pronta, pausada, próxima fase, repetir, concluída) **quando** chamo `screenModel` **então** recebo os textos da tabela
+- [ ] **Dado** o jogo aberto no navegador **quando** venço a fase 1 **então** a tela mostra «Setor livre» e o botão «Próxima fase», e o botão abre a fase 2 com relógio de 01:00 (QA)
+- [ ] **Dado** a fase 2 em jogo **quando** perco **então** a tela oferece «Repetir fase» e os pontos da fase 1 continuam no total (QA)
+- [ ] **Dado** a fase 3 vencida **quando** a tela de fim aparece **então** mostra «Campanha concluída» com a pontuação final (QA)
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `clockText(45)` | `'00:45'` |
+| `clockText(75)` | `'01:15'` |
+| `clockText(59.2)` | `'01:00'` |
+| `clockText(0.4)` | `'00:01'` |
+| `clockText(0)` e `clockText(-3)` | `'00:00'` |
+| `missionLabel(LEVELS[1])` | `'MISSÃO 02'` |
+| campanha nova, missão `ready` | `eyebrow` `'MISSÃO 01 ◆ CINTURÃO DE CÉRBERO'`, `title` `null`, `description` `null`, `action` `'Iniciar missão'` |
+| fase 2 em jogo, missão `paused` | `eyebrow` `'MISSÃO 02 ◆ MARÉ DE TÁRTARO'`, `title` `'Pausado'`, `description` `'Pressione Esc ou continue quando estiver pronto.'`, `action` `'Continuar'` |
+| `status` `next` depois de vencer a fase 1 com 300 | `eyebrow` `'MISSÃO 01 CONCLUÍDA'`, `title` `'Setor livre'`, `description` `'Pontuação: 300. Próximo setor: Maré de Tártaro.'`, `action` `'Próxima fase'` |
+| `status` `retry` na fase 2 com `banked` 300 | `eyebrow` `'MISSÃO 02 INTERROMPIDA'`, `title` `'Escudo esgotado'`, `description` `'Pontuação da campanha: 300. Tente o setor de novo.'`, `action` `'Repetir fase'` |
+| `status` `complete` com `banked` 1200 | `eyebrow` `'TRÊS SETORES LIVRES'`, `title` `'Campanha concluída'`, `description` `'Pontuação final: 1200.'`, `action` `'Jogar de novo'` |
+| `status` `retry` depois de reiniciar a campanha (`restart`) | volta aos textos de campanha nova |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+## Estado
+<!-- tdd:estado:inicio -->
+```json
+{
+  "schema": 1,
+  "sprint": "sprint-02-campanha-tres-fases",
+  "story": "story-01-campanha-em-sequencia",
+  "status": "refinamento",
+  "modo": null,
+  "publicada": false,
+  "limite_voltas": 3,
+  "toca": {
+    "tela": true,
+    "auth": false,
+    "dados": false
+  },
+  "aprovacoes": [],
+  "tasks": {
+    "T01": {
+      "titulo": "Fases como dados e validador de fase",
+      "depende_de": [],
+      "escopo": [
+        "src/sim/levels.js",
+        "src/levels/fase-2.json",
+        "src/levels/fase-3.json",
+        "test/levels.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T02": {
+      "titulo": "A missão joga a fase recebida",
+      "depende_de": [
+        "T01"
+      ],
+      "escopo": [
+        "src/mission.js",
+        "test/mission-level.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T03": {
+      "titulo": "Campanha em sequência",
+      "depende_de": [
+        "T02"
+      ],
+      "escopo": [
+        "src/sim/campaign.js",
+        "test/campaign.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T04": {
+      "titulo": "Textos da campanha e ligação com a tela",
+      "depende_de": [
+        "T03"
+      ],
+      "escopo": [
+        "src/sim/screen.js",
+        "test/screen.test.js",
+        "src/main.js",
+        "src/scene.js",
+        "jogar/index.html",
+        "README.md"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    }
+  },
+  "fechamento": {
+    "rodada": 0,
+    "pendentes": [],
+    "voltas": {},
+    "nos": {},
+    "historico": []
+  },
+  "parada": null
+}
+```
+<!-- tdd:estado:fim -->
