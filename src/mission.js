@@ -1,5 +1,6 @@
 import FORMATIONS from './formations.json' with { type: 'json' };
 import WEAPONS from './weapons.json' with { type: 'json' };
+import { pullAt } from './sim/gravity.js';
 
 export { WEAPONS };
 export const DURATION = 45;
@@ -59,6 +60,8 @@ export class Mission {
     this.y = 0;
     this.moveX = 0;
     this.moveY = 0;
+    this.driftX = 0;
+    this.driftY = 0;
     this.bank = 0;
     this.dodgeTime = 0;
     this.dodgeCooldown = 0;
@@ -122,9 +125,7 @@ export class Mission {
     const magnitude = Math.max(1, Math.hypot(input.x, input.y));
     this.moveX = input.x * MOVE_SPEED.x / magnitude;
     this.moveY = input.y * MOVE_SPEED.y / magnitude;
-    const pilot = this.projectedPosition(dt);
-    this.x = pilot.x;
-    this.y = pilot.y;
+    this.moveShip(dt);
     this.bank += (-input.x * 0.31 - this.bank) * (1 - Math.exp(-10 * dt));
     this.dodgeTime -= dt;
     this.dodgeCooldown -= dt;
@@ -160,6 +161,14 @@ export class Mission {
 
     if (this.shield <= 0) this.state = 'lost';
     else if (this.elapsed >= this.duration) this.state = 'won';
+  }
+
+  moveShip(dt) {
+    const pull = pullAt(this.bodies, { x: this.x, y: this.y, z: PLAYER_Z });
+    this.driftX += (pull.x - STABILIZER * this.driftX) * dt;
+    this.driftY += (pull.y - STABILIZER * this.driftY) * dt;
+    this.x = clamp(this.x + (this.moveX + this.driftX) * dt, LIMIT.x);
+    this.y = clamp(this.y + (this.moveY + this.driftY) * dt, LIMIT.y);
   }
 
   advanceBodies(dt) {

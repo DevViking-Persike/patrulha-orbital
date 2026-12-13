@@ -150,7 +150,7 @@ Nos exemplos: `P` = `{ duration: 60, formations: [], bodies: [{ name: 'P', x: 11
 | `test/mission.test.js` | os 22 passam sem edição |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/mission.js`: `reset` zera `driftX`/`driftY`; novo método `moveShip(dt)` (chamado por `step` no lugar do cálculo de posição) soma a atração de `pullAt(bodies, {x, y, z: PLAYER_Z})` à deriva (`deriva += (atração − STABILIZER × deriva) × dt`) e move a nave `(comando + deriva) × dt`, presa a `LIMIT`. `moveX`/`moveY` seguem só o comando; `projectedPosition` (sonar) ficou intacto. Decisões: deriva atualizada antes da posição; sem corpos a atração é 0 e o movimento é idêntico ao anterior; `step` não ganhou complexidade (15, mesma de antes).
 
 ### T04 — Destroços e drones fazem curva
 **Depende de:** T03 · **Escopo de escrita:** `src/mission.js`, `test/curve.test.js`
@@ -450,11 +450,9 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/bodies.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -507,12 +505,22 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 87.19% ≥ piso 80.0% (mortos=177 sobreviventes=26 sem_cobertura=0 outros=0; mut.mjs --diff, relatorio reports/mutation/mutation.json)",
           "quando": "2026-12-13T05:07:12Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 113 testes verdes; build ok (reports/build); sem comando de lint no projeto; diff dentro do escopo; doc da T02 preenchida",
+          "quando": "2026-12-13T05:08:17Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/bodies.test.js": "6a482298157dab344090a62c170e06af7546d585ea275fb2b44b5ad3f6e7874c"
       },
-      "commit": null,
+      "commit": "1087f0219117957403834e0e3740c5c1964d670d",
       "historico": [
         {
           "no": "red",
@@ -563,6 +571,16 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 87.19% ≥ piso 80.0% (mortos=177 sobreviventes=26 sem_cobertura=0 outros=0; mut.mjs --diff, relatorio reports/mutation/mutation.json)",
           "quando": "2026-12-13T05:07:12Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok; 113 testes verdes; build ok (reports/build); sem comando de lint no projeto; diff dentro do escopo; doc da T02 preenchida",
+          "quando": "2026-12-13T05:08:17Z",
+          "rodada": 0
         }
       ]
     },
@@ -575,15 +593,121 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/drift.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/drift.test.js → 9 de 9 falharam por ERR_ASSERTION. Com o planeta à direita, após 40 passos sem comando, esperado x > 0.5, obtido 0. Suíte completa: 113 anteriores passaram, incluindo os 22 de test/mission.test.js. test/drift.test.js travado.",
+          "quando": "2026-12-13T05:09:08Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test test/**/*.test.js → 122 passando, 0 falhando (drift.test.js e mission.test.js verdes); cc.mjs: step 15→15, advanceTarget 17→17, moveShip 1",
+          "quando": "2026-12-13T05:09:50Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff de src/mission.js e minimo (moveShip extraido, sem duplicacao). node --test: 122 pass, 0 fail. Complexidade atual vs base HEAD: step=15 (igual), advanceTarget=17 (igual), moveShip=1 (novo); maior funcao tocada nova = 1; antigas nao pioraram.",
+          "quando": "2026-12-13T05:10:17Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 3 função(ões) tocada(s), maior=15, teto=10; DÉBITO src/mission.js:122 Method 'step' cc=15 (antes 15, não piorou)",
+          "quando": "2026-12-13T05:10:55Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 94.74% ≥ piso 80.0%; mortos=18 sobreviventes=1 sem_cobertura=0 outros=0",
+          "quando": "2026-12-13T05:11:05Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/drift.test.js": "ef5a7205173d9745b2a547112ba29605f7bacbafe771d540fdd1a18575d8d9f3"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/drift.test.js → 9 de 9 falharam por ERR_ASSERTION. Com o planeta à direita, após 40 passos sem comando, esperado x > 0.5, obtido 0. Suíte completa: 113 anteriores passaram, incluindo os 22 de test/mission.test.js. test/drift.test.js travado.",
+          "quando": "2026-12-13T05:09:08Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test test/**/*.test.js → 122 passando, 0 falhando (drift.test.js e mission.test.js verdes); cc.mjs: step 15→15, advanceTarget 17→17, moveShip 1",
+          "quando": "2026-12-13T05:09:50Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff de src/mission.js e minimo (moveShip extraido, sem duplicacao). node --test: 122 pass, 0 fail. Complexidade atual vs base HEAD: step=15 (igual), advanceTarget=17 (igual), moveShip=1 (novo); maior funcao tocada nova = 1; antigas nao pioraram.",
+          "quando": "2026-12-13T05:10:17Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 3 função(ões) tocada(s), maior=15, teto=10; DÉBITO src/mission.js:122 Method 'step' cc=15 (antes 15, não piorou)",
+          "quando": "2026-12-13T05:10:55Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 94.74% ≥ piso 80.0%; mortos=18 sobreviventes=1 sem_cobertura=0 outros=0",
+          "quando": "2026-12-13T05:11:05Z",
+          "rodada": 0
+        }
+      ]
     },
     "T04": {
       "titulo": "Destroços e drones fazem curva",
