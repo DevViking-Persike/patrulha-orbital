@@ -74,7 +74,7 @@ Modelo (vale para todas as tasks):
 | corpo com `active: false` | não conta |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/sim/gravity.js` exporta `pullAt(bodies, point)`: soma, para cada corpo `{ x, y, z, mu, soft?, active? }`, a atração `mu × r / (|r|² + soft²)^1,5` (r em 3D) e devolve `{ x, y }`. Uso: `pullAt(mission.bodies, { x, y, z })`. Decisões: corpo com `active === false` é ignorado; `soft` ausente vale 0; denominador zero (corpo sobre o ponto, sem `soft`) contribui com zero, evitando NaN.
 
 ### T02 — Corpos celestes das fases
 **Depende de:** T01 · **Escopo de escrita:** `src/sim/levels.js`, `src/mission.js`, `test/bodies.test.js`
@@ -265,7 +265,7 @@ Ligação (build na entrega e QA no fechamento):
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-02-gravidade",
-  "status": "aprovada",
+  "status": "em_execucao",
   "modo": {
     "valor": "grafo",
     "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
@@ -276,7 +276,7 @@ Ligação (build na entrega e QA no fechamento):
     "quando": "2026-12-13T04:36:10Z",
     "trocado_de": null
   },
-  "publicada": false,
+  "publicada": true,
   "limite_voltas": 3,
   "toca": {
     "tela": true,
@@ -306,15 +306,121 @@ Ligação (build na entrega e QA no fechamento):
         "src/sim/gravity.js",
         "test/gravity.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/gravity.test.js → 13 de 13 falharam por ERR_ASSERTION (ex.: x: esperado 4, obtido undefined). node --test \"test/**/*.test.js\" → 77 testes anteriores passaram, 13 novos falharam. test/gravity.test.js travado.",
+          "quando": "2026-12-13T04:59:20Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" → 90 passando, 0 falhando (13 de test/gravity.test.js agora verdes, 77 anteriores sem regressão). cc.mjs src/sim/gravity.js → pullOf 3, pullAt 3.",
+          "quando": "2026-12-13T05:00:06Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: gravity.js ja tem pullOf/pullAt pequenas, sem duplicacao. node --test: 90 testes, 90 pass, 0 fail. cc.mjs src/sim/gravity.js: pullOf=3, pullAt=3 (maior=3, teto 10). Documentacao da T01 ja correta.",
+          "quando": "2026-12-13T05:00:42Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 2 função(ões) tocada(s), maior=3, teto=10",
+          "quando": "2026-12-13T05:01:12Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 96.67% ≥ piso 80.0% | mortos=29 sobreviventes=1 sem_cobertura=0 outros=0 | sobrevivente (não reprova): src/sim/gravity.js:3 ArithmeticOperator → body.y + point.y",
+          "quando": "2026-12-13T05:01:17Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/gravity.test.js": "0875147c88efc29bc21299960e7158e34f1440e4bcd26971671cb2ab89567f43"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/gravity.test.js → 13 de 13 falharam por ERR_ASSERTION (ex.: x: esperado 4, obtido undefined). node --test \"test/**/*.test.js\" → 77 testes anteriores passaram, 13 novos falharam. test/gravity.test.js travado.",
+          "quando": "2026-12-13T04:59:20Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" → 90 passando, 0 falhando (13 de test/gravity.test.js agora verdes, 77 anteriores sem regressão). cc.mjs src/sim/gravity.js → pullOf 3, pullAt 3.",
+          "quando": "2026-12-13T05:00:06Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: gravity.js ja tem pullOf/pullAt pequenas, sem duplicacao. node --test: 90 testes, 90 pass, 0 fail. cc.mjs src/sim/gravity.js: pullOf=3, pullAt=3 (maior=3, teto 10). Documentacao da T01 ja correta.",
+          "quando": "2026-12-13T05:00:42Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 2 função(ões) tocada(s), maior=3, teto=10",
+          "quando": "2026-12-13T05:01:12Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 96.67% ≥ piso 80.0% | mortos=29 sobreviventes=1 sem_cobertura=0 outros=0 | sobrevivente (não reprova): src/sim/gravity.js:3 ArithmeticOperator → body.y + point.y",
+          "quando": "2026-12-13T05:01:17Z",
+          "rodada": 0
+        }
+      ]
     },
     "T02": {
       "titulo": "Corpos celestes das fases",
