@@ -83,6 +83,9 @@ Regras do validador: (a) `at` ≥ 0 e nunca menor que o da onda anterior; (b) ú
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/sim/levels.js` exporta `LEVELS` (3 fases `{ id, number, name, duration, formations }`; a fase 1 reusa o mesmo objeto importado de `src/formations.json`) e `validateLevel(level)`, que devolve a lista de problemas (vazia = válida) e não lança.
+Fases 2 e 3 são dados em `src/levels/fase-2.json` (20 ondas, 40 drones, 1 `leque`, 1 `ion`) e `fase-3.json` (26 ondas, 52 drones, 2 `leque`, 2 `ion`), no mesmo formato `{ at, objects: [[tipo, x, y]] }`.
+Decisões: o validador checa ordem (`at` >= 0 e não decrescente), fim (`at` <= duration - 5), tipo (`drone`, `rock` ou `isPickup`), limite (`LIMIT` de `mission.js`) e reservatório (janela de 4,16 s com no máximo 16 objetos; janela semiaberta a partir do `at` de cada onda). `levels.js` importa de `mission.js`, nunca o contrário.
 
 ### T02 — A missão joga a fase recebida
 **Depende de:** T01 · **Escopo de escrita:** `src/mission.js`, `test/mission-level.test.js`
@@ -249,14 +252,118 @@ Ligação (sem teste de unidade; conferida pelo build na entrega e pelo QA no fe
       "status": "em_execucao",
       "rodada": 0,
       "pendentes": [
-        "red"
+        "entrega"
       ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels.test.js → 18 de 18 testes novos falharam por ERR_ASSERTION. Na fase válida mínima, validateLevel retornou undefined e o esperado era []. node --test \"test/**/*.test.js\" → 22 testes anteriores passaram e somente os 18 novos falharam. test/levels.test.js travado.",
+          "quando": "2026-12-13T04:37:11Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" → 40 passando, 0 falhando (22 antigos + 18 de test/levels.test.js); testes travados inalterados",
+          "quando": "2026-12-13T04:38:07Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: levels.js ja pequeno e sem duplicacao. node --test: 40 passando, 0 falhando. cc.mjs src/sim/levels.js: objectProblems=7, validateLevel=9, arrow=4; maior complexidade tocada = 9 (teto 10).",
+          "quando": "2026-12-13T04:38:39Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 89.11% ≥ piso 80.0% (mortos=90 sobreviventes=11 sem_cobertura=0 outros=0; rodada: npm mut.mjs --diff em src/sim/levels.js)",
+          "quando": "2026-12-13T04:39:15Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 3 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T04:39:18Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/levels.test.js": "b8d7b1393906f8ddce3e80df6a22aed0152bbc2a166c70914fe63544a4faccdf"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/levels.test.js → 18 de 18 testes novos falharam por ERR_ASSERTION. Na fase válida mínima, validateLevel retornou undefined e o esperado era []. node --test \"test/**/*.test.js\" → 22 testes anteriores passaram e somente os 18 novos falharam. test/levels.test.js travado.",
+          "quando": "2026-12-13T04:37:11Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test \"test/**/*.test.js\" → 40 passando, 0 falhando (22 antigos + 18 de test/levels.test.js); testes travados inalterados",
+          "quando": "2026-12-13T04:38:07Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: levels.js ja pequeno e sem duplicacao. node --test: 40 passando, 0 falhando. cc.mjs src/sim/levels.js: objectProblems=7, validateLevel=9, arrow=4; maior complexidade tocada = 9 (teto 10).",
+          "quando": "2026-12-13T04:38:39Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 89.11% ≥ piso 80.0% (mortos=90 sobreviventes=11 sem_cobertura=0 outros=0; rodada: npm mut.mjs --diff em src/sim/levels.js)",
+          "quando": "2026-12-13T04:39:15Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 3 função(ões) tocada(s), maior=9, teto=10",
+          "quando": "2026-12-13T04:39:18Z",
+          "rodada": 0
+        }
+      ]
     },
     "T02": {
       "titulo": "A missão joga a fase recebida",
