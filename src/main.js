@@ -2,6 +2,7 @@ import './style.css';
 import { Mission } from './mission.js';
 import { Campaign } from './sim/campaign.js';
 import { clockText, screenModel } from './sim/screen.js';
+import { gravityReadout } from './sim/instruments.js';
 import { createScene, loadFlightModels } from './scene.js';
 
 const view = document.querySelector('#view');
@@ -18,6 +19,7 @@ const cameraChoices = [...document.querySelectorAll('input[name=camera]')];
 const vr = document.querySelector('#vr');
 const ar = document.querySelector('#ar');
 const score = document.querySelector('#score');
+const gravity = document.querySelector('#gravity');
 const clock = document.querySelector('#time');
 const sector = document.querySelector('#sector');
 const shield = document.querySelector('#shield');
@@ -84,9 +86,11 @@ function togglePause() {
 function updateHud() {
   const time = clockText(mission.duration - mission.elapsed);
   const total = campaign.total(mission);
-  const key = `${time}:${mission.shield}:${total}`;
+  const gravityText = gravityReadout(mission).text;
+  const key = `${time}:${mission.shield}:${total}:${gravityText}`;
   if (displayKey === key) return;
   displayKey = key;
+  gravity.textContent = gravityText;
   clock.textContent = time;
   score.textContent = String(total).padStart(4, '0');
   shield.setAttribute('aria-valuenow', String(mission.shield));

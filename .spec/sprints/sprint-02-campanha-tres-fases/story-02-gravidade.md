@@ -257,6 +257,7 @@ Ligação (build na entrega e QA no fechamento):
 
 #### Documentação
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/sim/instruments.js`: `gravityReadout(mission)` (pura) soma a atração dos corpos ativos no ponto da nave (`pullAt`, z = `PLAYER_Z`) e devolve `{ active, strength, arrow, name, text }`; `strength = min(1, |atração| / STABILIZER / (0,6 × MOVE_SPEED.x))`, ativo a partir de 0,05; a seta vem do setor de 45° do ângulo da atração; `name` é o corpo que mais puxa sozinho, em maiúsculas. Ligação: `src/scene.js` ganhou `paintBodies` (8 esferas reutilizadas, uma por corpo ativo, raio = `radius`, via `place`, escala 0,22/0,78/1 em mesa/VR/tela; na cabine recuam 10 em z; azul para corpo fixo, cinza para lua; ocultas no menu) e o painel 3D mostra o `text` à direita; `src/cabin-instruments.js` desenha o `text` no canto inferior direito do sonar (`drawGravity`); `jogar/index.html` + `src/style.css` + `src/main.js` ganham o item de telemetria `ATRAÇÃO` com o `text` (inicial `GRAVIDADE —`), atualizado em `updateHud`. Decisões: a lógica nova ficou em funções próprias, então `paint` (59), `render` (15), `controllers` (14) e `drawSonar` (17) não pioraram; `strength` guarda o valor real mesmo abaixo de 0,05 (só `active` e `text` o mascaram); o planeta decorativo de fundo foi mantido.
 
 ## Estado
 <!-- tdd:estado:inicio -->
@@ -879,11 +880,9 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/sonar-gravity.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 1,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {
         "red": 1
       },
@@ -938,12 +937,22 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 98.48% ≥ piso 80.0% | mortos=130 sobreviventes=2 sem_cobertura=0 outros=0 | sobreviventes (nao reprovam): src/mission.js:60 ConditionalExpression → true; src/mission.js:60 EqualityOperator → previousZ <= PLAYER_Z",
           "quando": "2026-12-13T05:23:00Z",
           "rodada": 1
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes 154/154 verdes, build ok (reports/build), testes travados intactos, sem lint no projeto",
+          "quando": "2026-12-13T05:23:34Z",
+          "rodada": 1
         }
       },
       "testes_travados": {
         "test/sonar-gravity.test.js": "0209f48390de410d6ab00ca021ca341c20b55cceea7fd356819828623e0e4cb7"
       },
-      "commit": null,
+      "commit": "85daff066138db52f74d44d213a31c60072901e6",
       "historico": [
         {
           "no": "red",
@@ -1025,6 +1034,16 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 98.48% ≥ piso 80.0% | mortos=130 sobreviventes=2 sem_cobertura=0 outros=0 | sobreviventes (nao reprovam): src/mission.js:60 ConditionalExpression → true; src/mission.js:60 EqualityOperator → previousZ <= PLAYER_Z",
           "quando": "2026-12-13T05:23:00Z",
           "rodada": 1
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes 154/154 verdes, build ok (reports/build), testes travados intactos, sem lint no projeto",
+          "quando": "2026-12-13T05:23:34Z",
+          "rodada": 1
         }
       ]
     },
@@ -1042,15 +1061,121 @@ Ligação (build na entrega e QA no fechamento):
         "src/style.css",
         "jogar/index.html"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/instruments.test.js → 13 falhas por ERR_ASSERTION: esperava uma leitura do instrumento, obtido undefined pelo esqueleto de gravityReadout. node --test \"test/**/*.test.js\" → 154 anteriores passaram, apenas os 13 novos falharam. test/instruments.test.js travado.",
+          "quando": "2026-12-13T05:24:19Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test 'test/**/*.test.js' -> 167 passando, 0 falhando (test/instruments.test.js 13/13); npm run build -- --outDir reports/build --emptyOutDir -> built OK; CC: paint 59, render 15, controllers 14, drawSonar 17 inalterados; ligação scene/cabine/telemetria implementada, QA no navegador pendente",
+          "quando": "2026-12-13T05:26:19Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Refatorado em src/scene.js: removida linha duplicada ctx.fillStyle no HUD, removido wrapper bodyMaterial, extraido viewScale() (usado em paintBodies e paint). node --test: 167 pass 0 fail. npm run build -- --outDir reports/build: built OK. cc.mjs: paintBodies 9->7, paint 59->57, gravityReadout 7, drawGravity/viewScale <=3; antigas (drawSonar 17, render 15, controllers 14) inalteradas; maior funcao nova/tocada nao-legada = 7.",
+          "quando": "2026-12-13T05:27:05Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 80.0% ≥ piso 80.0% | mortos=40 sobreviventes=10 sem_cobertura=0 outros=0 | sobreviventes (não reprovam, piso atingido): src/sim/instruments.js:19 EqualityOperator, :19 ConditionalExpression, :29 ArrayDeclaration, :29 MethodExpression, :29 ConditionalExpression, :32 EqualityOperator, :33 StringLiteral, :34 StringLiteral, :34 OptionalChaining, :34 StringLiteral",
+          "quando": "2026-12-13T05:27:42Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 14 função(ões) tocada(s), maior=57, teto=10 | DÉBITO src/cabin-instruments.js:49 Function 'drawSonar' cc=17 (antes 17, não piorou) | DÉBITO src/scene.js:359 Function 'paint' cc=57 (antes 59, não piorou)",
+          "quando": "2026-12-13T05:27:44Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/instruments.test.js": "bc870b6d6d31e404c3abea286b2c26d1c33b66e85a5bd41faf6c9660e9f1047b"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/instruments.test.js → 13 falhas por ERR_ASSERTION: esperava uma leitura do instrumento, obtido undefined pelo esqueleto de gravityReadout. node --test \"test/**/*.test.js\" → 154 anteriores passaram, apenas os 13 novos falharam. test/instruments.test.js travado.",
+          "quando": "2026-12-13T05:24:19Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test 'test/**/*.test.js' -> 167 passando, 0 falhando (test/instruments.test.js 13/13); npm run build -- --outDir reports/build --emptyOutDir -> built OK; CC: paint 59, render 15, controllers 14, drawSonar 17 inalterados; ligação scene/cabine/telemetria implementada, QA no navegador pendente",
+          "quando": "2026-12-13T05:26:19Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Refatorado em src/scene.js: removida linha duplicada ctx.fillStyle no HUD, removido wrapper bodyMaterial, extraido viewScale() (usado em paintBodies e paint). node --test: 167 pass 0 fail. npm run build -- --outDir reports/build: built OK. cc.mjs: paintBodies 9->7, paint 59->57, gravityReadout 7, drawGravity/viewScale <=3; antigas (drawSonar 17, render 15, controllers 14) inalteradas; maior funcao nova/tocada nao-legada = 7.",
+          "quando": "2026-12-13T05:27:05Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 80.0% ≥ piso 80.0% | mortos=40 sobreviventes=10 sem_cobertura=0 outros=0 | sobreviventes (não reprovam, piso atingido): src/sim/instruments.js:19 EqualityOperator, :19 ConditionalExpression, :29 ArrayDeclaration, :29 MethodExpression, :29 ConditionalExpression, :32 EqualityOperator, :33 StringLiteral, :34 StringLiteral, :34 OptionalChaining, :34 StringLiteral",
+          "quando": "2026-12-13T05:27:42Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 14 função(ões) tocada(s), maior=57, teto=10 | DÉBITO src/cabin-instruments.js:49 Function 'drawSonar' cc=17 (antes 17, não piorou) | DÉBITO src/scene.js:359 Function 'paint' cc=57 (antes 59, não piorou)",
+          "quando": "2026-12-13T05:27:44Z",
+          "rodada": 0
+        }
+      ]
     }
   },
   "fechamento": {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gravityReadout } from './sim/instruments.js';
 import { APPROACH_SPEED, PLAYER_Z, SONAR_RANGE, WEAPONS, isPickup } from './mission.js';
 
 const WIDTH = 384;
@@ -36,6 +37,13 @@ function text(context, content, x, y, color, size, bold = false) {
   context.fillStyle = color;
   context.font = `${bold ? 'bold ' : ''}${size}px monospace`;
   context.fillText(content, x, y);
+}
+
+function drawGravity(context, mission) {
+  const reading = gravityReadout(mission);
+  context.textAlign = 'right';
+  text(context, reading.text, WIDTH - 18, 204, reading.active ? CYAN : '#6f8796', 16, reading.active);
+  context.textAlign = 'left';
 }
 
 function drawSonar(context, mission) {
@@ -106,6 +114,7 @@ function drawSonar(context, mission) {
     }
   }
   text(context, threat ? 'MUDE O CURSO' : `${String(contacts).padStart(2, '0')} OBJETOS À FRENTE`, 18, 204, color, 18);
+  drawGravity(context, mission);
 }
 
 function drawWeapons(context, mission) {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MAX_SHIELD, PLAYER_Z, isPickup } from './mission.js';
+import { gravityReadout } from './sim/instruments.js';
 import { WEAPON_COLOR, makeCabinInstruments } from './cabin-instruments.js';
 
 const GREEN = 0xb9ff78;
@@ -16,6 +17,11 @@ const weaponMaterials = Object.fromEntries(
 );
 const pickupGeometry = new THREE.TorusGeometry(0.48, 0.095, 6, 12);
 const burstGeometry = new THREE.IcosahedronGeometry(0.43, 0);
+const bodyGeometry = new THREE.SphereGeometry(1, 36, 24);
+const bodyMaterials = [
+  new THREE.MeshStandardMaterial({ color: 0x3a6fb5, roughness: 0.85, emissive: 0x0b1d3a }),
+  new THREE.MeshStandardMaterial({ color: 0xa5a3b4, roughness: 1, emissive: 0x1a1a22 }),
+];
 
 export async function loadFlightModels() {
   const loader = new GLTFLoader();
@@ -146,8 +152,8 @@ function makeHud() {
   let previous = '';
   return {
     mesh,
-    paint(title, line, hint, shield, countdown, score, recharging) {
-      const key = JSON.stringify([title, line, hint, shield, countdown, score, recharging]);
+    paint(title, line, hint, shield, countdown, score, recharging, gravity) {
+      const key = JSON.stringify([title, line, hint, shield, countdown, score, recharging, gravity]);
       if (previous === key) return;
       previous = key;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -162,6 +168,11 @@ function makeHud() {
       ctx.fillStyle = '#f1f2e7';
       ctx.font = 'bold 27px monospace';
       ctx.fillText(line, 24, 84);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#81cbbd';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(gravity, 744, 84);
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#b9ff78';
       for (let i = 0; i < MAX_SHIELD; i++) {
         ctx.globalAlpha = i < shield ? 1 : 0.27;
@@ -241,6 +252,8 @@ export function createScene(container, mission, models) {
   ));
   const hud = makeHud();
   root.add(hud.mesh);
+
+  const bodyMeshes = meshPool(8, root, () => new THREE.Mesh(bodyGeometry, bodyMaterials[0]));
 
   const menuRocks = new THREE.Group();
   const random = randomSeed(68019);
@@ -325,6 +338,24 @@ export function createScene(container, mission, models) {
     }
   }
 
+  function viewScale() {
+    if (mode === 'ar') return 0.22;
+    return mode === 'vr' ? 0.78 : 1;
+  }
+
+  function paintBodies() {
+    const scale = viewScale();
+    for (const [index, mesh] of bodyMeshes.entries()) {
+      const body = mission.bodies[index];
+      mesh.visible = !!body?.active && mission.state !== 'ready';
+      if (!mesh.visible) continue;
+      place(mesh, body.x, body.y, body.z);
+      if (inCabin()) mesh.position.z -= 10;
+      mesh.material = bodyMaterials[body.at === undefined ? 0 : 1];
+      mesh.scale.setScalar(body.radius * scale);
+    }
+  }
+
   function paint(time) {
     const menu = mode === 'screen' && mission.state === 'ready';
     const seated = inCabin();
@@ -373,9 +404,11 @@ export function createScene(container, mission, models) {
       mesh.material = pickup ? weaponMaterials[item.kind] : drone ? droneMaterial : rockMaterial;
       if (pickup) mesh.rotation.set(0.2, Math.sin(time * 0.004) * 0.43, 0);
       else mesh.rotation.set(drone ? -0.25 : time * 0.0005, time * 0.00065 + index, time * 0.00023);
-      const scale = mode === 'ar' ? 0.22 : mode === 'vr' ? 0.78 : 1;
+      const scale = viewScale();
       mesh.scale.set(scale * (drone ? 1.25 : 1), scale * (drone ? 0.65 : 1), scale);
     }
+
+    paintBodies();
 
     for (const [index, effect] of mission.effects.entries()) {
       const mesh = effects[index];
@@ -404,7 +437,7 @@ export function createScene(container, mission, models) {
           : mode === 'screen' ? 'C · alternar cabine / externa'
             : mode === 'ar' ? 'Analógico · mover   Gatilho · atirar'
               : 'Analógico · mover   Gatilho · atirar   A · câmera',
-        mission.shield, Math.max(0, Math.ceil(mission.duration - mission.elapsed)), mission.score, mission.dodgeCooldown > 0);
+        mission.shield, Math.max(0, Math.ceil(mission.duration - mission.elapsed)), mission.score, mission.dodgeCooldown > 0, gravityReadout(mission).text);
     }
     renderer.render(scene, camera);
   }
