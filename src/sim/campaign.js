@@ -12,6 +12,17 @@ export class Campaign {
     return this.levels[this.index];
   }
 
+  snapshot() {
+    return { index: this.index, banked: this.banked, status: this.status };
+  }
+
+  rewind(mission, saved) {
+    this.index = saved.index;
+    this.banked = saved.banked;
+    this.status = saved.status;
+    mission.reset('ready', this.level);
+  }
+
   begin(mission) {
     if (this.status === 'complete') {
       this.index = 0;

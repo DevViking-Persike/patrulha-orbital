@@ -1,4 +1,4 @@
-export async function enterImmersive({ request, prepare, start, onEnd }) {
+export async function enterImmersive({ request, prepare, start, onEnd, undo }) {
   let session;
   try {
     session = await request();
@@ -16,6 +16,7 @@ export async function enterImmersive({ request, prepare, start, onEnd }) {
     start(session);
   } catch (error) {
     session.removeEventListener('end', onEnd);
+    undo?.();
     await endQuietly(session);
     return { entered: false, error, session };
   }

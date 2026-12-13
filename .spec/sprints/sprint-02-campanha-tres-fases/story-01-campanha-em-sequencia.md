@@ -464,7 +464,10 @@ Correção do bloqueante 2 da revisão cruzada (rodada 3). Ao entrar em XR, `sta
 | `start` não lança | `undo` não é chamado |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+- `Campaign.snapshot()` devolve `{ index, banked, status }`; `Campaign.rewind(mission, saved)` restaura os três campos e põe a missão em `'ready'` na fase restaurada.
+- `enterImmersive` aceita `undo` opcional, chamado uma vez quando `start` lança, antes de `session.end`.
+- `enterXR` (`src/main.js`) tira o snapshot antes de pedir a sessão, passa `undo: () => { campaign.rewind(mission, saved); }` e, no caminho de falha, chama `updateScreen()` depois de `clearImmersive()`, mostrando de novo «Próxima fase» com os pontos guardados.
+- Decisão: `undo?.()` roda antes de `endQuietly`, após remover o ouvinte de `end`; sem refatoração além disso.
 
 ## Fechamento
 
@@ -2104,11 +2107,9 @@ Codex revisou o fechamento de T01–T10 após as correções da rodada 2. Os 235
         "src/sim/levels.js",
         "test/levels-pool.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -2161,12 +2162,22 @@ Codex revisou o fechamento de T01–T10 após as correções da rodada 2. Os 235
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% (mortos=4 sobreviventes=0 sem_cobertura=0 outros=0; levels.js 286/286 mortos no run do mut.mjs --diff)",
           "quando": "2026-12-13T18:12:00Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes 237 verdes, build de conferência ok, lint vazio (projeto não tem), travados intactos",
+          "quando": "2026-12-13T18:12:38Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/levels-pool.test.js": "03f32216d30267df75d0981974545e898eb24e1f7df2d1d1a84052319badf672"
       },
-      "commit": null,
+      "commit": "9ce1269e11e30f5b0bc654bf5311e68ff585727a",
       "historico": [
         {
           "no": "red",
@@ -2217,6 +2228,16 @@ Codex revisou o fechamento de T01–T10 após as correções da rodada 2. Os 235
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% (mortos=4 sobreviventes=0 sem_cobertura=0 outros=0; levels.js 286/286 mortos no run do mut.mjs --diff)",
           "quando": "2026-12-13T18:12:00Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes 237 verdes, build de conferência ok, lint vazio (projeto não tem), travados intactos",
+          "quando": "2026-12-13T18:12:38Z",
+          "rodada": 0
         }
       ]
     },
@@ -2231,15 +2252,121 @@ Codex revisou o fechamento de T01–T10 após as correções da rodada 2. Os 235
         "test/campaign-rewind.test.js",
         "src/main.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/campaign-rewind.test.js produziu 6 falhas por ERR_ASSERTION. Após falha em XR, campanha e missão ficaram em playing/running (esperado next/ready), e session.end foi chamado sem undo. Passaram os 2 controles da tabela e os 237 testes anteriores. Arquivo de teste travado.",
+          "quando": "2026-12-13T18:13:38Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test test/**/*.test.js → 245 passando, 0 falhando; build reports/build ok; MUTACAO: PASS 100.0%",
+          "quando": "2026-12-13T18:14:49Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Sem o que refatorar (diff minimo: snapshot/rewind/undo?.()/ligacao em enterXR, ja simples); codigo inalterado. 245 testes verdes; maior complexidade tocada = 5 (enterXR, enterImmersive); render 15, controllers 14, arrow 12 intactos.",
+          "quando": "2026-12-13T18:15:21Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 5 função(ões) tocada(s), maior=5, teto=10",
+          "quando": "2026-12-13T18:15:54Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% (mortos=7 sobreviventes=0 sem_cobertura=0 outros=0); mut.mjs --diff: 74 mutantes em campaign.js e immersive.js, 74 killed, 0 survived",
+          "quando": "2026-12-13T18:15:58Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/campaign-rewind.test.js": "fcf501f074a0e473cce4d35871ce3b4605a0664d6b44fb8f4a1d213cb93b1236"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/campaign-rewind.test.js produziu 6 falhas por ERR_ASSERTION. Após falha em XR, campanha e missão ficaram em playing/running (esperado next/ready), e session.end foi chamado sem undo. Passaram os 2 controles da tabela e os 237 testes anteriores. Arquivo de teste travado.",
+          "quando": "2026-12-13T18:13:38Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test test/**/*.test.js → 245 passando, 0 falhando; build reports/build ok; MUTACAO: PASS 100.0%",
+          "quando": "2026-12-13T18:14:49Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Sem o que refatorar (diff minimo: snapshot/rewind/undo?.()/ligacao em enterXR, ja simples); codigo inalterado. 245 testes verdes; maior complexidade tocada = 5 (enterXR, enterImmersive); render 15, controllers 14, arrow 12 intactos.",
+          "quando": "2026-12-13T18:15:21Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 5 função(ões) tocada(s), maior=5, teto=10",
+          "quando": "2026-12-13T18:15:54Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% (mortos=7 sobreviventes=0 sem_cobertura=0 outros=0); mut.mjs --diff: 74 mutantes em campaign.js e immersive.js, 74 killed, 0 survived",
+          "quando": "2026-12-13T18:15:58Z",
+          "rodada": 0
+        }
+      ]
     }
   },
   "fechamento": {

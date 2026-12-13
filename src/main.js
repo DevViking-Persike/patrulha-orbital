@@ -228,14 +228,17 @@ async function enterXR(mode) {
   if (requesting || activeSession || !scene) return;
   requesting = true;
   start.disabled = vr.disabled = ar.disabled = true;
+  const saved = campaign.snapshot();
   const result = await enterImmersive({
     request: () => navigator.xr.requestSession(mode === 'ar' ? 'immersive-ar' : 'immersive-vr'),
     prepare: session => prepareSession(session, mode),
     start: startSession,
     onEnd: restoreScreen,
+    undo: () => { campaign.rewind(mission, saved); },
   });
   if (!result.entered) {
     clearImmersive();
+    updateScreen();
     status.textContent = 'O navegador não conseguiu abrir o modo imersivo. Confira a permissão no headset e tente novamente.';
     console.warn(result.error);
   }
