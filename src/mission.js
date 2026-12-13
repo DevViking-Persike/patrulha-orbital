@@ -9,7 +9,10 @@ export const LIMIT = { x: 3.4, y: 1.64 };
 export const PLAYER_Z = -5;
 export const APPROACH_SPEED = 13;
 export const SONAR_RANGE = 54;
-const MOVE_SPEED = { x: 5.25, y: 3.25 };
+export const MOVE_SPEED = { x: 5.25, y: 3.25 };
+export const STABILIZER = 1.5;
+const BODY_SPAWN_Z = -59;
+const BODY_EXIT_Z = 49;
 const SHIP_RADIUS = 0.24;
 const PICKUP_RADIUS = 0.92;
 const FIRST_LEVEL = { id: 1, number: 1, name: 'Cinturão de Cérbero', duration: DURATION, formations: FORMATIONS };
@@ -24,6 +27,11 @@ export function isPickup(kind) {
 
 function createPool(size) {
   return Array.from({ length: size }, () => ({ active: false, x: 0, y: 0, z: 0 }));
+}
+
+function makeBody(data) {
+  const fixed = data.at === undefined;
+  return { ...data, active: fixed, done: false, z: fixed ? PLAYER_Z : BODY_SPAWN_Z };
 }
 
 export class Mission {
@@ -57,6 +65,7 @@ export class Mission {
     this.impactCooldown = 0;
     this.shotCooldown = 0;
     this.waveIndex = 0;
+    this.bodies = (level.bodies ?? []).map(makeBody);
     for (const pool of [this.shots, this.objects, this.effects]) {
       for (const item of pool) item.active = false;
     }
@@ -129,6 +138,7 @@ export class Mission {
     if (input.fire && this.shotCooldown <= 0) this.fire();
 
     this.spawnDueWaves();
+    this.advanceBodies(dt);
 
     for (const effect of this.effects) {
       if (!effect.active) continue;
@@ -150,6 +160,16 @@ export class Mission {
 
     if (this.shield <= 0) this.state = 'lost';
     else if (this.elapsed >= this.duration) this.state = 'won';
+  }
+
+  advanceBodies(dt) {
+    for (const body of this.bodies) {
+      if (body.at === undefined) continue;
+      if (!body.active && !body.done && this.elapsed >= body.at) body.active = true;
+      if (!body.active) continue;
+      body.z += APPROACH_SPEED * dt;
+      if (body.z > BODY_EXIT_Z) Object.assign(body, { active: false, done: true });
+    }
   }
 
   spawnDueWaves() {

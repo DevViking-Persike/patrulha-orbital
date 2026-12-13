@@ -119,7 +119,7 @@ Missão (`src/mission.js`): exporta `STABILIZER = 1.5` e `MOVE_SPEED`. `reset` m
 | `STABILIZER` e `MOVE_SPEED` | `1.5` e `{ x: 5.25, y: 3.25 }` |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+`src/sim/levels.js`: cada fase tem `bodies` (fase 1 `[]`; fase 2 Tártaro fixo; fase 3 cinco luas `at` 8/20/32/44/56 alternando o lado de x e y). `validateLevel` ganhou, em funções próprias (`bodiesProblems` e auxiliares), as regras: massa/raio positivos e suavizador ≥ 0, corpo fora do corredor (folga 0,5), passagens em ordem com ≥ 6 s de intervalo e `at ≤ duration − 5`, e atração vencível (grade 3×3, fixos + uma passagem por vez, ≤ 60% de `MOVE_SPEED`). Fase sem `bodies` continua válida. `src/mission.js`: exporta `STABILIZER = 1.5` e `MOVE_SPEED`; `reset` monta `mission.bodies` (`makeBody`); `advanceBodies(dt)` ativa a passagem quando `elapsed ≥ at` (já avançando no passo de entrada), anda a 13 u/s e desativa em z > 49 (flag `done` impede reentrada até o `reset`). Decisões: a checagem de atração só roda se não houver outro problema de corpo, para cada defeito gerar um único aviso; tolerância de 1e-9 na borda do corredor.
 
 ### T03 — A nave deriva com a gravidade
 **Depende de:** T02 · **Escopo de escrita:** `src/mission.js`, `test/drift.test.js`
@@ -306,11 +306,9 @@ Ligação (build na entrega e QA no fechamento):
         "src/sim/gravity.js",
         "test/gravity.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -363,12 +361,22 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 96.67% ≥ piso 80.0% | mortos=29 sobreviventes=1 sem_cobertura=0 outros=0 | sobrevivente (não reprova): src/sim/gravity.js:3 ArithmeticOperator → body.y + point.y",
           "quando": "2026-12-13T05:01:17Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes 90/90 verdes, build ok (reports/build), lint inexistente no projeto, verificar-testes intacto, diff dentro do escopo",
+          "quando": "2026-12-13T05:02:36Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/gravity.test.js": "0875147c88efc29bc21299960e7158e34f1440e4bcd26971671cb2ab89567f43"
       },
-      "commit": null,
+      "commit": "c5452d7a1c3acd573637f4df8a43f21591371971",
       "historico": [
         {
           "no": "red",
@@ -419,6 +427,16 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "MUTACAO: PASS — nota 96.67% ≥ piso 80.0% | mortos=29 sobreviventes=1 sem_cobertura=0 outros=0 | sobrevivente (não reprova): src/sim/gravity.js:3 ArithmeticOperator → body.y + point.y",
           "quando": "2026-12-13T05:01:17Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "testes 90/90 verdes, build ok (reports/build), lint inexistente no projeto, verificar-testes intacto, diff dentro do escopo",
+          "quando": "2026-12-13T05:02:36Z",
+          "rodada": 0
         }
       ]
     },
@@ -432,15 +450,121 @@ Ligação (build na entrega e QA no fechamento):
         "src/mission.js",
         "test/bodies.test.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/bodies.test.js → 23 de 23 testes novos falharam por ERR_ASSERTION. Exemplo: para mu = 0, esperado 1 problema, obtido 0. node --test \"test/**/*.test.js\" → 90 anteriores passaram e apenas os 23 novos falharam. test/bodies.test.js travado.",
+          "quando": "2026-12-13T05:03:48Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test test/**/*.test.js → 113 passando, 0 falhando; build vite ok; cc: validateLevel 9, step 15, advanceTarget 17 (inalteradas), novas funcoes <=8",
+          "quando": "2026-12-13T05:05:37Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff de T02 ja em funcoes pequenas (bodiesProblems e auxiliares, makeBody, advanceBodies) e documentado. node --test: 113 pass, 0 fail. Complexidade atual: advanceBodies 8, bodiesProblems 7, passTimeProblems 7, validateLevel 9 (igual a base), reset 6; step 15 e advanceTarget 17 iguais a base (HEAD), nao pioraram. Maior complexidade em funcao nova/tocada nao antiga = 9.",
+          "quando": "2026-12-13T05:06:13Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 16 função(ões) tocada(s), maior=15, teto=10; DÉBITO src/mission.js:119 Method 'step' cc=15 (antes 15, não piorou)",
+          "quando": "2026-12-13T05:06:54Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 87.19% ≥ piso 80.0% (mortos=177 sobreviventes=26 sem_cobertura=0 outros=0; mut.mjs --diff, relatorio reports/mutation/mutation.json)",
+          "quando": "2026-12-13T05:07:12Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/bodies.test.js": "6a482298157dab344090a62c170e06af7546d585ea275fb2b44b5ad3f6e7874c"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/bodies.test.js → 23 de 23 testes novos falharam por ERR_ASSERTION. Exemplo: para mu = 0, esperado 1 problema, obtido 0. node --test \"test/**/*.test.js\" → 90 anteriores passaram e apenas os 23 novos falharam. test/bodies.test.js travado.",
+          "quando": "2026-12-13T05:03:48Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "node --test test/**/*.test.js → 113 passando, 0 falhando; build vite ok; cc: validateLevel 9, step 15, advanceTarget 17 (inalteradas), novas funcoes <=8",
+          "quando": "2026-12-13T05:05:37Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff de T02 ja em funcoes pequenas (bodiesProblems e auxiliares, makeBody, advanceBodies) e documentado. node --test: 113 pass, 0 fail. Complexidade atual: advanceBodies 8, bodiesProblems 7, passTimeProblems 7, validateLevel 9 (igual a base), reset 6; step 15 e advanceTarget 17 iguais a base (HEAD), nao pioraram. Maior complexidade em funcao nova/tocada nao antiga = 9.",
+          "quando": "2026-12-13T05:06:13Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 16 função(ões) tocada(s), maior=15, teto=10; DÉBITO src/mission.js:119 Method 'step' cc=15 (antes 15, não piorou)",
+          "quando": "2026-12-13T05:06:54Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 87.19% ≥ piso 80.0% (mortos=177 sobreviventes=26 sem_cobertura=0 outros=0; mut.mjs --diff, relatorio reports/mutation/mutation.json)",
+          "quando": "2026-12-13T05:07:12Z",
+          "rodada": 0
+        }
+      ]
     },
     "T03": {
       "titulo": "A nave deriva com a gravidade",
