@@ -12,7 +12,13 @@ export async function enterImmersive({ request, prepare, start, onEnd }) {
     return { entered: false, error, session };
   }
   session.addEventListener('end', onEnd, { once: true });
-  start(session);
+  try {
+    start(session);
+  } catch (error) {
+    session.removeEventListener('end', onEnd);
+    await endQuietly(session);
+    return { entered: false, error, session };
+  }
   return { entered: true, session };
 }
 

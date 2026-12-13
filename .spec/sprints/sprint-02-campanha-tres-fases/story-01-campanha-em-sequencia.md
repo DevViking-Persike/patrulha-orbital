@@ -415,7 +415,9 @@ Ligação (build na entrega e QA no fechamento), em `src/main.js`: a falha ao in
 | `start` lança e `session.end()` rejeita | não lança; `entered` false |
 
 #### Documentação
-<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+- `enterImmersive` (src/sim/immersive.js): se `start(session)` lançar, remove o ouvinte `end`, encerra a sessão ignorando falha do `end()` (`endQuietly`) e devolve `{ entered: false, error, session }`; nunca lança.
+- `src/main.js`: `enterXR` já trata `entered: false` para qualquer erro (`clearImmersive` desfaz `scene.setMode`, estado e `dataset.xrMode`; reativa os botões; mostra a mensagem; não toca campanha nem missão). O rótulo do botão na abertura agora é montado com `replaceChildren` (texto + clone da seta original guardada), sem concatenar HTML.
+- Decisão: só o try/catch em torno de `start`; sem teste de unidade para a ligação (conferida pelo build).
 
 ## Fechamento
 
@@ -1709,11 +1711,9 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "src/sim/levels.js",
         "test/levels-shape.test.js"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 1,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {
         "refactor": 1
       },
@@ -1768,12 +1768,22 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=63 sobreviventes=0 sem_cobertura=0 outros=2 (levels.js, 286 mutantes no stryker, 100% killed)",
           "quando": "2026-12-13T17:44:42Z",
           "rodada": 1
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "230 testes verdes; build ok; sem lint no projeto; verificar-testes intactos",
+          "quando": "2026-12-13T17:45:10Z",
+          "rodada": 1
         }
       },
       "testes_travados": {
         "test/levels-shape.test.js": "4d17ed3c1fece130acaf3f337aa01f25750dbd32002054ed95f4e14d820c557a"
       },
-      "commit": null,
+      "commit": "ea814598a6af6c98bd8e9e605aac39f352e1a0a7",
       "historico": [
         {
           "no": "red",
@@ -1855,6 +1865,16 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
           "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0%; mortos=63 sobreviventes=0 sem_cobertura=0 outros=2 (levels.js, 286 mutantes no stryker, 100% killed)",
           "quando": "2026-12-13T17:44:42Z",
           "rodada": 1
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "230 testes verdes; build ok; sem lint no projeto; verificar-testes intactos",
+          "quando": "2026-12-13T17:45:10Z",
+          "rodada": 1
         }
       ]
     },
@@ -1868,15 +1888,121 @@ Codex revisou T01–T08 após as correções. Os 224 testes passaram. O painel 3
         "test/immersive-start.test.js",
         "src/main.js"
       ],
-      "status": "pendente",
+      "status": "em_execucao",
       "rodada": 0,
-      "pendentes": [],
+      "pendentes": [
+        "entrega"
+      ],
       "voltas": {},
       "reforco": false,
-      "nos": {},
-      "testes_travados": {},
+      "nos": {
+        "red": {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/immersive-start.test.js produziu 5 falhas por ERR_ASSERTION. Quando start lançou, session.end recebeu 0 chamadas (esperado 1) e o evento end acionou onEnd 1 vez (esperado 0). A suíte completa confirmou que os 230 testes anteriores passam. Arquivo novo travado.",
+          "quando": "2026-12-13T17:45:59Z",
+          "rodada": 0
+        },
+        "green": {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test test/**/*.test.js → 235 passando, 0 falhando; npm run build -- --outDir reports/build --emptyOutDir → built OK",
+          "quando": "2026-12-13T17:47:12Z",
+          "rodada": 0
+        },
+        "refactor": {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff minimo (try/catch em start reutilizando endQuietly; replaceChildren com seta clonada), sem duplicacao nova nem codigo redundante. node --test: 235 passando, 0 falhando; build de conferencia (--outDir reports/build) verde. Maior complexidade tocada = 4 (enterImmersive, era 3); showOverlay 3; render 15, controllers 14 e arrow 12 inalterados.",
+          "quando": "2026-12-13T17:47:49Z",
+          "rodada": 0
+        },
+        "complexidade": {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 2 função(ões) tocada(s), maior=4, teto=10",
+          "quando": "2026-12-13T17:48:19Z",
+          "rodada": 0
+        },
+        "mutacao": {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=7 sobreviventes=0 sem_cobertura=0 outros=0 | mut.mjs --diff: src/sim/immersive.js 22 mutantes, 22 mortos, 0 sobreviventes",
+          "quando": "2026-12-13T17:48:30Z",
+          "rodada": 0
+        }
+      },
+      "testes_travados": {
+        "test/immersive-start.test.js": "9d04f40183f5c2ab5c330e2e5a3036990d34f4b7688988e1c2eadc6bda5b5428"
+      },
       "commit": null,
-      "historico": []
+      "historico": [
+        {
+          "no": "red",
+          "resultado": "pass",
+          "executor": "codex",
+          "modelo": "gpt-6.2-astra",
+          "fornecedor": "openai",
+          "evidencia": "node --test test/immersive-start.test.js produziu 5 falhas por ERR_ASSERTION. Quando start lançou, session.end recebeu 0 chamadas (esperado 1) e o evento end acionou onEnd 1 vez (esperado 0). A suíte completa confirmou que os 230 testes anteriores passam. Arquivo novo travado.",
+          "quando": "2026-12-13T17:45:59Z",
+          "rodada": 0
+        },
+        {
+          "no": "green",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "rtk proxy node --test test/**/*.test.js → 235 passando, 0 falhando; npm run build -- --outDir reports/build --emptyOutDir → built OK",
+          "quando": "2026-12-13T17:47:12Z",
+          "rodada": 0
+        },
+        {
+          "no": "refactor",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "Nada a refatorar: diff minimo (try/catch em start reutilizando endQuietly; replaceChildren com seta clonada), sem duplicacao nova nem codigo redundante. node --test: 235 passando, 0 falhando; build de conferencia (--outDir reports/build) verde. Maior complexidade tocada = 4 (enterImmersive, era 3); showOverlay 3; render 15, controllers 14 e arrow 12 inalterados.",
+          "quando": "2026-12-13T17:47:49Z",
+          "rodada": 0
+        },
+        {
+          "no": "complexidade",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "COMPLEXIDADE: PASS — 2 função(ões) tocada(s), maior=4, teto=10",
+          "quando": "2026-12-13T17:48:19Z",
+          "rodada": 0
+        },
+        {
+          "no": "mutacao",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "haiku",
+          "fornecedor": "anthropic",
+          "evidencia": "MUTACAO: PASS — nota 100.0% ≥ piso 100.0% | mortos=7 sobreviventes=0 sem_cobertura=0 outros=0 | mut.mjs --diff: src/sim/immersive.js 22 mutantes, 22 mortos, 0 sobreviventes",
+          "quando": "2026-12-13T17:48:30Z",
+          "rodada": 0
+        }
+      ]
     }
   },
   "fechamento": {

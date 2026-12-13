@@ -26,6 +26,7 @@ const sector = document.querySelector('#sector');
 const shield = document.querySelector('#shield');
 const initialTitle = title.innerHTML;
 const initialDescription = description.innerHTML;
+const startArrow = start.querySelector('span').cloneNode(true);
 const keys = new Set();
 const flightKeys = new Set([
   'KeyA', 'KeyD', 'KeyS', 'KeyW', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
@@ -113,7 +114,7 @@ function showOverlay(model) {
   if (model.title === null) {
     title.innerHTML = initialTitle;
     description.innerHTML = initialDescription;
-    start.innerHTML = model.action + ' <span aria-hidden="true">↗</span>';
+    start.replaceChildren(`${model.action} `, startArrow.cloneNode(true));
     return;
   }
   title.textContent = model.title;
