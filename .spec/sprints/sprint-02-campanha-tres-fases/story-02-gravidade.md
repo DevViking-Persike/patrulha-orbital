@@ -259,6 +259,110 @@ Ligação (build na entrega e QA no fechamento):
 <!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
 `src/sim/instruments.js`: `gravityReadout(mission)` (pura) soma a atração dos corpos ativos no ponto da nave (`pullAt`, z = `PLAYER_Z`) e devolve `{ active, strength, arrow, name, text }`; `strength = min(1, |atração| / STABILIZER / (0,6 × MOVE_SPEED.x))`, ativo a partir de 0,05; a seta vem do setor de 45° do ângulo da atração; `name` é o corpo que mais puxa sozinho, em maiúsculas. Ligação: `src/scene.js` ganhou `paintBodies` (8 esferas reutilizadas, uma por corpo ativo, raio = `radius`, via `place`, escala 0,22/0,78/1 em mesa/VR/tela; na cabine recuam 10 em z; azul para corpo fixo, cinza para lua; ocultas no menu) e o painel 3D mostra o `text` à direita; `src/cabin-instruments.js` desenha o `text` no canto inferior direito do sonar (`drawGravity`); `jogar/index.html` + `src/style.css` + `src/main.js` ganham o item de telemetria `ATRAÇÃO` com o `text` (inicial `GRAVIDADE —`), atualizado em `updateHud`. Decisões: a lógica nova ficou em funções próprias, então `paint` (59), `render` (15), `controllers` (14) e `drawSonar` (17) não pioraram; `strength` guarda o valor real mesmo abaixo de 0,05 (só `active` e `text` o mascaram); o planeta decorativo de fundo foi mantido.
 
+### T07 — Voo e sonar integram no mesmo passo fixo
+**Depende de:** T06 · **Escopo de escrita:** `src/mission.js`, `test/fixed-step.test.js`
+
+Correção do bloqueante 1 da revisão cruzada (rodada 1): o voo recebia o intervalo real entre quadros (1/60, 1/72, 1/90 s no navegador e no headset), e o sonar integrava em 0,05 s; com Tártaro, o sonar dizia rota livre e o destroço acertava a nave.
+
+`src/mission.js` exporta `PHYSICS_DT = 1 / 120`. `step(dt, input)` divide o `dt` recebido em `n = ceil(dt / PHYSICS_DT)` subpassos iguais (cada um ≤ `PHYSICS_DT`) para o movimento sob gravidade (deriva da nave, curva de destroços e drones, avanço dos corpos); o resto do passo (tempo, ondas, tiros, esquiva, colisão) segue como hoje, uma vez por `step`. A previsão do sonar (`forecastFlight`) integra em passos de `PHYSICS_DT`. O sonar avisa quando a distância prevista no cruzamento é menor que `radius + SHIP_RADIUS + SONAR_MARGIN`, com `SONAR_MARGIN = 0.1` exportado.
+
+**Aceite**
+- [ ] **Dado** Tártaro, nave na origem, comando solto e um destroço de raio 0,68 em (−0,17, 0, −31) **quando** leio o sonar e depois voo em passos de 1/60 s até o cruzamento **então** o sonar avisou e o escudo caiu
+- [ ] **Dado** o mesmo voo em passos de 1/60, 1/72, 1/90 e 0,05 s **quando** comparo a posição da nave depois de 2 s **então** as quatro diferem entre si menos de 0,02 em x e em y
+- [ ] **Dado** uma fase sem corpos **quando** voo em qualquer um desses passos **então** a nave e os objetos andam exatamente como antes da gravidade (testes de `test/mission.test.js` seguem verdes)
+
+**Entradas e saídas** (um teste por linha; `T` = fase 2 de `LEVELS`, a partir de `elapsed = 0`; `P` = fase de teste da T03)
+| Entrada | Saída esperada |
+|---|---|
+| `PHYSICS_DT` e `SONAR_MARGIN` | `1 / 120` e `0.1` |
+| `T`, destroço `rock` raio 0,68 em (−0,17, 0, −31), `collisionThreat()` | ameaça presente (não `null`) |
+| mesmo cenário, voo em passos de 1/60 s sem comando até o destroço cruzar `PLAYER_Z` | `shield` cai de 3 para 2 |
+| `P`, sem comando, 2 s em passos de 1/60 × 2 s em passos de 0,05 | `|Δx| < 0.02` e `|Δy| < 0.02` |
+| `P`, sem comando, 2 s em passos de 1/90 × 2 s em passos de 1/72 | `|Δx| < 0.02` e `|Δy| < 0.02` |
+| `P`, sem comando: `projectedPosition(2)` × posição real depois de 2 s em passos de 1/60 | diferença menor que 0,02 em x e em y |
+| `step(0.05)` com `P` | a deriva é integrada em 6 subpassos (posição igual à de 6 × `step(1/120)`, diferença < 1e-9) |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T08 — Sonar conta os corpos que entram durante a previsão
+**Depende de:** T07 · **Escopo de escrita:** `src/mission.js`, `test/sonar-entering-body.test.js`
+
+Correção do bloqueante 2 da revisão cruzada: a previsão só considerava os corpos já ativos. Em Hécate, um pouco antes de uma lua entrar, o sonar projetava em linha reta e anunciava uma colisão que a lua desviava.
+
+A previsão do sonar simula também os corpos que passam e que entram (`at ≤ elapsed + horizonte`) durante o horizonte da previsão, a partir do instante em que entram, com a mesma regra de `advanceBodies`. A projeção em linha reta só vale quando não há corpo ativo, nenhum corpo entra no horizonte e a deriva é zero.
+
+**Aceite**
+- [ ] **Dado** Hécate aos 7,95 s, nave na origem, comando solto e destroço de raio 0,68 em (−0,92, 0, −58) **quando** leio o sonar **então** não há aviso para esse destroço, e o voo até o cruzamento mantém o escudo em 3
+- [ ] **Dado** um corpo que entra durante a previsão e puxa um destroço para a rota da nave **quando** leio o sonar antes da entrada **então** há aviso, e o voo confirma a colisão
+- [ ] **Dado** uma fase com corpos que só entram depois do horizonte **quando** leio o sonar **então** a previsão é a de linha reta
+
+**Entradas e saídas** (um teste por linha; `H` = fase 3 de `LEVELS`)
+| Entrada | Saída esperada |
+|---|---|
+| `H`, `elapsed = 7.95`, destroço `rock` raio 0,68 em (−0,92, 0, −58), `collisionThreat()` | `null` |
+| mesmo cenário, voo em passos de 1/60 s sem comando até o destroço cruzar `PLAYER_Z` | `shield` continua 3 |
+| `H`, `elapsed = 7.95`: `projectedPosition(1)` × posição real depois de 1 s em passos de 1/60 | diferença menor que 0,02 em x e em y |
+| `H`, `elapsed = 0` (primeira lua só aos 8 s), `projectedPosition(2)` | igual à linha reta (`x + moveX × 2`, `y + moveY × 2`) |
+
+Os cenários com colisão confirmada (segunda linha do aceite) ficam a cargo do red, que escolhe o destroço pela simulação e escreve o caso com os números encontrados.
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T09 — Validador exige números finitos nos corpos
+**Depende de:** T08 · **Escopo de escrita:** `src/sim/levels.js`, `test/bodies-numbers.test.js`
+
+Correção do bloqueante 3 da revisão cruzada: um corpo sem `y` passava no validador (a atração virava `NaN` e as comparações deixavam passar), e a nave virava `NaN` no primeiro passo.
+
+Antes das outras regras de corpo, cada corpo precisa ter `x`, `y`, `mu`, `soft` e `radius` como números finitos; corpo que passa precisa ter `at` finito. Faltando ou inválido: um problema com `coordenada` (x, y) ou `corpo` (os demais), e as regras que dependem desse corpo não rodam.
+
+**Entradas e saídas** (um teste por linha; base = fase 2 de `LEVELS` com Tártaro modificado)
+| Entrada | Saída esperada |
+|---|---|
+| Tártaro sem `y` | 1 problema; o texto contém `coordenada` |
+| Tártaro com `x: NaN` | 1 problema; o texto contém `coordenada` |
+| Tártaro com `y: '0'` (texto) | 1 problema; o texto contém `coordenada` |
+| Tártaro com `x: Infinity` | 1 problema; o texto contém `coordenada` |
+| Tártaro sem `mu` | 1 problema; o texto contém `corpo` |
+| Tártaro com `soft: null` | 1 problema; o texto contém `corpo` |
+| fase 3 com uma lua sem `at` | 1 problema; o texto contém `corpo` |
+| `validateLevel(LEVELS[i])`, i = 0, 1, 2 | `[]` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+### T10 — Rótulo GRAVIDADE na telemetria
+**Depende de:** T09 · **Escopo de escrita:** `jogar/index.html`, `src/sim/instruments.js`, `test/gravity-label.test.js`
+
+Correção do bloqueante 4 da revisão cruzada: o item da telemetria se chamava `ATRAÇÃO`; o aceite da T06 pede o rótulo visível `GRAVIDADE`.
+
+`src/sim/instruments.js` exporta `GRAVITY_LABEL = GRAVIDADE`, e o item da telemetria em `jogar/index.html` usa esse rótulo. O valor continua sendo o `text` de `gravityReadout`, sem mudança (inativo `GRAVIDADE —`, ativo `TÁRTARO 62% →`), para não mexer nos testes travados da T06.
+
+**Entradas e saídas** (um teste por linha)
+| Entrada | Saída esperada |
+|---|---|
+| `GRAVITY_LABEL` | `GRAVIDADE` |
+| `jogar/index.html` lido como texto: o `<span>` do item de telemetria que contém `id="gravity"` | `GRAVIDADE` |
+| `jogar/index.html` lido como texto | não contém `ATRAÇÃO` |
+
+#### Documentação
+<!-- preenchida por green/refactor: o que mudou, como usar, decisões. Não existe doc fora daqui. -->
+
+## Fechamento
+
+### Revisão cruzada — rodada 1 — Codex
+
+Revisados os seis commits de T01 a T06. Os 167 testes passaram, incluindo os 22 de `test/mission.test.js`, que permanece idêntico ao arquivo anterior à story. Os testes de campo, deriva, curvatura e leitura do instrumento exercitam as regras isoladas. Os seguintes casos escaparam à suíte.
+
+- **Bloqueante (T05) — colisão sem aviso a 60 Hz.** O voo recebe o intervalo real entre quadros em `src/main.js:162`, enquanto o sonar integra em passos de 0,05 s em `src/mission.js:145`. O teste de comparação usa sempre 0,05 s em `test/sonar-gravity.test.js:23`. Com o planeta de Tártaro, nave na origem, comando solto e um destroço de raio 0,68 em (−0,17, 0, −31), o sonar indicou rota livre. Em passos de 1/60 s o escudo caiu de 3 para 2.
+- **Bloqueante (T05) — aviso falso antes da entrada de uma lua.** Em `src/mission.js:105` e `src/mission.js:145`, a decisão de projetar em linha reta considera apenas o estado atual. Em Hécate, aos 7,95 s, com a nave na origem e um destroço de raio 0,68 em (−0,92, 0, −58), o sonar anunciou colisão. Mantendo o comando solto em passos de 0,05 s, a primeira lua entrou aos 8 s e o escudo permaneceu em 3 após o cruzamento. O teste de passagem em `test/sonar-gravity.test.js:71` começa a comparação depois de a lua entrar.
+- **Bloqueante (T02) — fase aprovada com coordenada ausente.** Retirando apenas `y` do Tártaro, a distância horizontal satisfaz `src/sim/levels.js:52`. A atração vira NaN e as comparações em `src/sim/levels.js:72` deixam o dado passar. Na reprodução, `validateLevel` devolveu `[]` e ambas as coordenadas da nave viraram NaN no primeiro passo. A validação precisa exigir coordenadas numéricas finitas antes de calcular a atração.
+- **Bloqueante (T06) — rótulo do instrumento.** A telemetria em `jogar/index.html:20` identifica o item como `ATRAÇÃO`. O aceite pede o rótulo visível `GRAVIDADE` também durante a leitura ativa, quando o valor mostra apenas nome, porcentagem e seta. O teste da função pura em `test/instruments.test.js:1` não cobre o rótulo HTML.
+- **Sugestão (T05/T06) — reaproveitar a trajetória ao desenhar o sonar.** Em `src/cabin-instruments.js:82`, cada um dos 18 pontos reinicia a previsão a partir da nave. Em presença de gravidade, `src/mission.js:118` copia todos os corpos a cada passo de cada previsão. Uma trajetória compartilhada por atualização evitaria repetir os passos iniciais no desenho da cabine.
+
+Na leitura estática, a nova telemetria escreve com `textContent` em `src/main.js:93`. O diff não introduz credenciais nem operações que exijam autorização.
+
 ## Estado
 <!-- tdd:estado:inicio -->
 ```json
@@ -266,7 +370,7 @@ Ligação (build na entrega e QA no fechamento):
   "schema": 1,
   "sprint": "sprint-02-campanha-tres-fases",
   "story": "story-02-gravidade",
-  "status": "em_execucao",
+  "status": "correcao",
   "modo": {
     "valor": "grafo",
     "motivo": "G1: testes pelo Codex (openai) e implementação pelo Claude (anthropic); G3: 4 tasks ou mais",
@@ -1061,11 +1165,9 @@ Ligação (build na entrega e QA no fechamento):
         "src/style.css",
         "jogar/index.html"
       ],
-      "status": "em_execucao",
+      "status": "entregue",
       "rodada": 0,
-      "pendentes": [
-        "entrega"
-      ],
+      "pendentes": [],
       "voltas": {},
       "reforco": false,
       "nos": {
@@ -1118,12 +1220,22 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "COMPLEXIDADE: PASS — 14 função(ões) tocada(s), maior=57, teto=10 | DÉBITO src/cabin-instruments.js:49 Function 'drawSonar' cc=17 (antes 17, não piorou) | DÉBITO src/scene.js:359 Function 'paint' cc=57 (antes 59, não piorou)",
           "quando": "2026-12-13T05:27:44Z",
           "rodada": 0
+        },
+        "entrega": {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok (1 travado, 0 alterados); 167 testes verdes; build de conferencia ok; projeto sem lint; diff dentro do escopo; doc preenchida",
+          "quando": "2026-12-13T17:06:56Z",
+          "rodada": 0
         }
       },
       "testes_travados": {
         "test/instruments.test.js": "bc870b6d6d31e404c3abea286b2c26d1c33b66e85a5bd41faf6c9660e9f1047b"
       },
-      "commit": null,
+      "commit": "496d4ab13d46642921e20f682070bea5a137c5cc",
       "historico": [
         {
           "no": "red",
@@ -1174,16 +1286,127 @@ Ligação (build na entrega e QA no fechamento):
           "evidencia": "COMPLEXIDADE: PASS — 14 função(ões) tocada(s), maior=57, teto=10 | DÉBITO src/cabin-instruments.js:49 Function 'drawSonar' cc=17 (antes 17, não piorou) | DÉBITO src/scene.js:359 Function 'paint' cc=57 (antes 59, não piorou)",
           "quando": "2026-12-13T05:27:44Z",
           "rodada": 0
+        },
+        {
+          "no": "entrega",
+          "resultado": "pass",
+          "executor": "claude",
+          "modelo": "sonnet",
+          "fornecedor": "anthropic",
+          "evidencia": "verificar-testes ok (1 travado, 0 alterados); 167 testes verdes; build de conferencia ok; projeto sem lint; diff dentro do escopo; doc preenchida",
+          "quando": "2026-12-13T17:06:56Z",
+          "rodada": 0
         }
       ]
+    },
+    "T07": {
+      "titulo": "Voo e sonar integram no mesmo passo fixo",
+      "depende_de": [
+        "T06"
+      ],
+      "escopo": [
+        "src/mission.js",
+        "test/fixed-step.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T08": {
+      "titulo": "Sonar conta os corpos que entram durante a previsão",
+      "depende_de": [
+        "T07"
+      ],
+      "escopo": [
+        "src/mission.js",
+        "test/sonar-entering-body.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T09": {
+      "titulo": "Validador exige números finitos nos corpos",
+      "depende_de": [
+        "T08"
+      ],
+      "escopo": [
+        "src/sim/levels.js",
+        "test/bodies-numbers.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
+    },
+    "T10": {
+      "titulo": "Rótulo GRAVIDADE na telemetria",
+      "depende_de": [
+        "T09"
+      ],
+      "escopo": [
+        "jogar/index.html",
+        "src/sim/instruments.js",
+        "test/gravity-label.test.js"
+      ],
+      "status": "pendente",
+      "rodada": 0,
+      "pendentes": [],
+      "voltas": {},
+      "reforco": false,
+      "nos": {},
+      "testes_travados": {},
+      "commit": null,
+      "historico": []
     }
   },
   "fechamento": {
-    "rodada": 0,
+    "rodada": 1,
     "pendentes": [],
-    "voltas": {},
-    "nos": {},
-    "historico": []
+    "voltas": {
+      "revisao": 1
+    },
+    "nos": {
+      "revisao": {
+        "no": "revisao",
+        "resultado": "fail",
+        "executor": "codex",
+        "modelo": "gpt-6.2-astra",
+        "fornecedor": "openai",
+        "evidencia": "4 bloqueantes: sonar omite colisão a 60 Hz em Tártaro, anuncia colisão falsa antes da primeira lua, validador aprova coordenada ausente que torna a nave NaN, telemetria exibe ATRAÇÃO em vez do rótulo GRAVIDADE. 1 sugestão de reaproveitar a previsão. 167/167 testes passaram. Reproduções em Fechamento.",
+        "quando": "2026-12-13T17:08:42Z",
+        "rodada": 1
+      }
+    },
+    "historico": [
+      {
+        "no": "revisao",
+        "resultado": "fail",
+        "executor": "codex",
+        "modelo": "gpt-6.2-astra",
+        "fornecedor": "openai",
+        "evidencia": "4 bloqueantes: sonar omite colisão a 60 Hz em Tártaro, anuncia colisão falsa antes da primeira lua, validador aprova coordenada ausente que torna a nave NaN, telemetria exibe ATRAÇÃO em vez do rótulo GRAVIDADE. 1 sugestão de reaproveitar a previsão. 167/167 testes passaram. Reproduções em Fechamento.",
+        "quando": "2026-12-13T17:08:42Z",
+        "rodada": 1
+      }
+    ]
   },
   "parada": null
 }
