@@ -1,7 +1,8 @@
 import * as T from 'three';
+import { prepararVisor, quest2 } from '../visor.js';
 import {criarSala, criarBase} from './ambiente.js';
 const $=s=>document.querySelector(s),canvas=$('#scene'),r=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.xr.enabled=true;
+r.setPixelRatio(Math.min(devicePixelRatio,quest2?1:1.7));r.xr.enabled=true;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,230),rig=new T.Group();scene.add(rig);rig.add(camera);
 const world=new T.Group();scene.add(world);scene.fog=new T.FogExp2(0xbc8d99,.009);
 const nevoa=scene.fog, voo=new T.Group();
@@ -24,7 +25,26 @@ const ground=box(world,mat(0xba9399),0,-5.2,-55,310,.4,340);
 function inst(g,m,points){const o=new T.InstancedMesh(g,m,points.length),d=new T.Object3D();points.forEach(([x,y,z,a,b,c,angle],i)=>{d.position.set(x,y,z);d.scale.set(a,b,c);d.rotation.y=angle||0;d.updateMatrix();o.setMatrixAt(i,d.matrix)});world.add(o);return o}
 let flecks=[];for(let i=0;i<800;i++)flecks.push([(rand()-.5)*155,-4.96,-rand()*158+12,.2+rand()*6,.018,.02+rand()*.19]);const salt=inst(new T.BoxGeometry(),lit(0xe1b9ae),flecks);
 const strata=['#594763','#795970','#a3717c','#cc9087','#e3ac94'].map(c=>mat(c));
-function mesa(x,z,w,h,depth){const p=new T.Group();world.add(p);p.position.set(x,-5,z);const n=9,rad=Array.from({length:n},()=>.79+rand()*.27),levels=[0,.42,.48,.73,.79,1],width=[1,.85,.9,.76,.79,.64];for(let j=0;j<5;j++){const vs=[];function point(k,l){let a=k*2*Math.PI/n;return [Math.cos(a)*w*rad[k%n]*width[l],h*levels[l],Math.sin(a)*depth*rad[k%n]*width[l]]}for(let k=0;k<n;k++){const a=point(k,j),b=point(k+1,j),c=point(k,j+1),d=point(k+1,j+1);vs.push(...a,...c,...b,...b,...c,...d);if(j===4)vs.push(...c,0,h,0,...d)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.computeVertexNormals();mesh(g,strata[j],p)}return p}
+// No Quest, cada paredão usa só uma chamada de desenho por olho.
+const rochaXR = mat(0xffffff);
+rochaXR.vertexColors = true;
+function unirEstratos(p) {
+  const vertices = [], cores = [];
+  for (const parte of p.children) {
+    const entrada = parte.geometry.attributes.position;
+    vertices.push(...entrada.array);
+    const c = parte.material.color;
+    for (let i=0; i<entrada.count; i++) cores.push(c.r,c.g,c.b);
+    parte.geometry.dispose();
+  }
+  p.clear();
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(cores,3));
+  geo.computeVertexNormals();
+  mesh(geo,rochaXR,p);
+}
+function mesa(x,z,w,h,depth){const p=new T.Group();world.add(p);p.position.set(x,-5,z);const n=9,rad=Array.from({length:n},()=>.79+rand()*.27),levels=[0,.42,.48,.73,.79,1],width=[1,.85,.9,.76,.79,.64];for(let j=0;j<5;j++){const vs=[];function point(k,l){let a=k*2*Math.PI/n;return [Math.cos(a)*w*rad[k%n]*width[l],h*levels[l],Math.sin(a)*depth*rad[k%n]*width[l]]}for(let k=0;k<n;k++){const a=point(k,j),b=point(k+1,j),c=point(k,j+1),d=point(k+1,j+1);vs.push(...a,...c,...b,...b,...c,...d);if(j===4)vs.push(...c,0,h,0,...d)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.computeVertexNormals();mesh(g,strata[j],p)}if(quest2)unirEstratos(p);return p}
 const mesas=[];for(let i=0;i<36;i++){const side=i%2?1:-1;mesas.push(mesa(side*(16+rand()*52),9-i*3.8,4+rand()*13,4+rand()*17,5+rand()*9))}for(let i=0;i<17;i++)mesa(-110+i*14,-142,12+rand()*8,9+rand()*17,12);
 const ivory=mat(0xe8d7b6,.32),red=mat(0xce5038,.38),dark=mat(0x303140,.5),trim=mat(0x7c777a,.6),glass=mat(0x224653,.6),mint=lit(0x98f8df),amber=lit(0xffb168);
 function plate(p,m,poly,y,t){const shape=new T.Shape();poly.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:t,bevelEnabled:true,bevelThickness:.045,bevelSize:.055,bevelSegments:1});g.rotateX(-Math.PI/2);return mesh(g,m,p,0,y,0)}
@@ -73,6 +93,7 @@ $('#start').onclick=()=>start();
 function alternar(interna){
   if(mode==='intro')return;
   cam=interna;
+  document.body.dataset.camera=cam?'interna':'externa';
   $('#externa').setAttribute('aria-pressed',String(!cam));
   $('#interna').setAttribute('aria-pressed',String(cam));
   lastScreen=-1;
@@ -97,10 +118,10 @@ if(keys.has('Space')||xrTrigger)fire();if(elapsed>=next){let first=wave===0;let 
 for(let i=shots.length-1;i>=0;i--){let s=shots[i];s.position.z-=dt*54;let j=entities.findIndex(e=>e.kind!=='core'&&Math.abs(e.o.position.z-s.position.z)<2&&Math.hypot(e.o.position.x-s.position.x,e.o.position.y-s.position.y)<1.45);if(j>=0){score+=entities[j].kind==='drone'?150:75;remove(entities[j].o);entities.splice(j,1)}if(j>=0||s.position.z< -85){remove(s);shots.splice(i,1)}}
 for(let i=entities.length-1;i>=0;i--){let {o,kind,base,phase}=entities[i];o.position.z+=dt*(13+elapsed*.07);o.rotation.z+=dt*(kind==='core'?.85:.31);if(kind==='drone')o.position.x=base+Math.sin(elapsed*1.7+phase)*1.4;let hit=Math.abs(o.position.z)<1.55&&Math.hypot(o.position.x-x,o.position.y-y)<(kind==='core'?1.9:1.6);if(hit){if(kind==='core'){score+=250;weapon=1;hp=Math.min(100,hp+15);msg('NÚCLEO +250  /  PULSO DUPLO')}else if(inv<=0){hp=Math.max(0,hp-25);inv=1.2;flash=.32;msg('IMPACTO  /  CASCO '+hp+'%')}}if(hit||o.position.z>5){if(!hit&&kind!=='core')score+=10;remove(o);entities.splice(i,1)}}
 for(let m of mesas){m.position.z+=dt*8;if(m.position.z>23)m.position.z-=137}salt.position.z=(salt.position.z+dt*7)%12;
-if(!hp||elapsed>=45){mode=hp?'win':'lose';if(hp)score+=hp*5;ui()}hud()}
+if(!hp||elapsed>=45){mode=hp?'win':'lose';if(hp)score+=hp*5;ui()}if(!xrMode)hud()}
 const beacon=new T.Group();world.add(beacon);for(let j=0;j<7;j++){let s=j%2?1:-1,p=new T.Group();beacon.add(p);p.position.set(s*(12+j*.45),-5,2-j*11);cyl(p,strata[1],0,.55,0,1,1.4,1.1,6);cyl(p,trim,0,2.1,0,.24,.6,3.2,5);box(p,dark,0,4,0,.75,1.3,.6);for(let h=0;h<3;h++)box(p,amber,0,3.65+h*.29,0,.81,.09,.65)}
 const xrCanvas=document.createElement('canvas');xrCanvas.width=1024;xrCanvas.height=160;const xrTex=new T.CanvasTexture(xrCanvas);xrTex.colorSpace=T.SRGBColorSpace;const visor=mesh(new T.PlaneGeometry(1.55,.242),new T.MeshBasicMaterial({map:xrTex,transparent:true,depthTest:false}),rig,0,.58,-2.5);visor.renderOrder=20;visor.visible=false;
-function xrHud(){const g=xrCanvas.getContext('2d');g.clearRect(0,0,1024,160);g.fillStyle='rgba(26,26,40,.9)';g.fillRect(0,0,1024,160);g.textAlign='center';g.fillStyle='#ffc89b';g.font='bold 35px monospace';g.fillText('NÁCAR   '+Math.floor(elapsed)+' / 45 s    '+score+' PTS    CASCO '+hp+'%',512,65);g.font='29px monospace';g.fillStyle='#ccf2e3';g.fillText(mode==='play'?($('#notice').textContent||'Gatilho: tiro   A/X: câmera   B/Y: pausa'):({pause:'PAUSA · B/Y para retomar',win:'TRAVESSIA CONCLUÍDA · Gatilho para reiniciar',lose:'SINAL PERDIDO · Gatilho para reiniciar',intro:'Gatilho para iniciar'})[mode],512,121);xrTex.needsUpdate=true}
+function xrHud(){const g=xrCanvas.getContext('2d');g.clearRect(0,0,1024,160);g.fillStyle='rgba(26,26,40,.9)';g.fillRect(0,0,1024,160);g.textAlign='center';g.fillStyle='#ffc89b';g.font='bold 35px monospace';g.fillText('NÁCAR   '+Math.floor(elapsed)+' / 45 s    '+score+' PTS    CASCO '+hp+'%',512,65);g.font='29px monospace';g.fillStyle='#ccf2e3';g.fillText(mode==='play'?($('#notice').textContent||'Gatilho: tiro   A/X: câmera   B/Y: pausa'):({pause:elapsed===0?'Gatilho para partir · A/X para mudar a vista':'PAUSA · Gatilho para retomar',win:'TRAVESSIA CONCLUÍDA · Gatilho para reiniciar',lose:'SINAL PERDIDO · Gatilho para reiniciar',intro:'Gatilho para iniciar'})[mode],512,121);xrTex.needsUpdate=true}
 
 function enquadrar(){
   const ar=previa||xrMode==='ar',maquete=ar&&!cam;
@@ -177,7 +198,7 @@ for(let i=0;i<2;i++){
   const c=r.xr.getController(i);
   rig.add(c);controllers.push(c);
   c.addEventListener('selectstart',()=>{
-    if(!sessao)return;
+    if(!sessao||sessao.visibilityState!=='visible')return;
     if(['intro','win','lose'].includes(mode))start();
     if(mode==='pause')pause();
     c.userData.firing=true;
@@ -186,7 +207,7 @@ for(let i=0;i<2;i++){
 }
 function gamepad(){
   let ax=0,ay=0,gatilho=false;
-  if(!xrMode||sessao?.visibilityState==='hidden')return [ax,ay];
+  if(!xrMode||sessao?.visibilityState!=='visible')return [ax,ay];
   const vistos=[];
   for(const src of sessao?.inputSources||[]){
     const p=src.gamepad;if(!p)continue;
@@ -230,7 +251,9 @@ export async function abrirXR(kind,interna=false){
     r.setClearAlpha(kind==='ar'?0:1);
     zerarControles();
     if(mode!=='play'&&mode!=='pause')start(interna);
-    if(mode==='pause')pause();
+    if(quest2 && mode==='play')pause();
+    if(!quest2 && mode==='pause')pause();
+    perfil?.iniciar(s,kind);
     alternar(interna);enquadrar();return true;
   }catch{
     if(s){try{await s.end()}catch{}restaurarTela(s)}
@@ -258,10 +281,13 @@ function resize(){
   if(r.xr.isPresenting)return;
   r.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 }
-onresize=resize;resize();ui();prepararXR();
+onresize=resize;resize();ui();
+const perfil=prepararVisor('a',r,abrirXR);
+if(!perfil)prepararXR();
 let prev=0;
 r.setAnimationLoop(ms=>{
   const dt=Math.max(0,Math.min(.05,(ms-prev)/1000));prev=ms;clock+=dt;
+  perfil?.quadro(ms,mode==='play');
   const axes=gamepad();
   if(mode==='play')update(dt,...axes);
   if(toast>0&&(toast-=dt)<=0)$('#notice').textContent='';

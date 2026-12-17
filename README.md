@@ -34,6 +34,16 @@ adb reverse tcp:5173 tcp:5173
 
 Abra `http://localhost:5173/jogar/` no headset. Por Wi-Fi, sirva a pasta `dist/` em um endereço HTTPS válido. O comando `npm run build` atualiza essa pasta. [Depuração WebXR no Quest](https://developers.meta.com/vr/documentation/web/browser-remote-debugging/?device=QUEST).
 
+## Dois voos no Quest 2
+
+Abra [Dois voos no Meta Quest Browser](https://orbita.victorpersike.dev.br/navinha/?quest=2). O menu carrega apenas as capas. Selecione Sal de Órbita ou Carcará e use **Entrar em VR** para ver o cenário ou **Entrar em AR** para colocar a maquete à frente. Os botões aparecem conforme o suporte informado pelo navegador. O link **Jogar na tela** volta ao modo normal.
+
+Nos dois jogos, o gatilho inicia, dispara e retoma. Pilote com o analógico, clique nele para pausar e use A ou X para trocar a vista. No Carcará, B ou Y troca a arma e a empunhadura faz o giro. No Sal de Órbita, B ou Y também pausa.
+
+O perfil solicita 72 Hz se o sistema oferecer essa taxa, usa escala linear de renderização 0,8 e pede redução do detalhe periférico. A [documentação da Meta sobre frequência no WebXR](https://developers.meta.com/vr/documentation/web/webxr-frames/) explica a diferença entre a taxa configurada e a que o jogo consegue entregar.
+
+Saia do modo imersivo para ver a medição. Os FPS são a quantidade de intervalos entre callbacks WebXR dividida pelo tempo em voo ativo. O P95 é o intervalo abaixo do qual ficam 95% das amostras, com resolução de 0,1 ms e indicação de limite a partir de 1.000 ms. As pausas ficam de fora. Se repetir a partida dentro da mesma sessão imersiva, o resultado agrega os períodos de jogo. O menu mostra a última sessão com amostras de cada voo na aba atual. A medição fica no navegador e não mede o compositor, a GPU ou o conforto físico. Para comparar, repita os dois voos no mesmo modo e com a mesma duração.
+
 ## APK para o Meta Quest
 
 O [APK de teste](./releases/PatrulhaOrbital-Quest.apk) é um aplicativo Android ARM64 com OpenXR. Abre direto no headset e traz cabine 3D, visão externa, radar, som e vibração nos controles.

@@ -1,3 +1,4 @@
+import { textoMedicao, usarQuest2 } from './quest.js';
 const resultado={a:'Codex',b:'Claude Code'};
 
 const $=id=>document.getElementById(id);
@@ -46,4 +47,19 @@ $('openresult').onclick=()=>{
  if(abrir)$('resumo').scrollIntoView({behavior:'smooth'});
 };
 
-render(innerWidth>940?'dupla':'a');
+if (usarQuest2(location.search, navigator.userAgent)) {
+  document.body.classList.add('no-quest');
+  $('quest').hidden = false;
+  function atualizarMedidas() {
+    for (const voo of nomes) {
+      let dados;
+      try { dados = JSON.parse(sessionStorage.getItem('dois-voos-' + voo)); } catch {}
+      $('medida-' + voo).textContent = dados
+        ? textoMedicao(dados) : 'As medições aparecem ao sair de AR ou VR.';
+    }
+  }
+  atualizarMedidas();
+  window.addEventListener('pageshow', atualizarMedidas);
+} else {
+  render(innerWidth>940?'dupla':'a');
+}
