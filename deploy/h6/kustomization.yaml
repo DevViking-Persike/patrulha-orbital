@@ -8,5 +8,5 @@ resources:
   - ingress.yaml
 images:
   - name: 127.0.0.1:30500/orbita
-    newTag: dev-cd672b5b09a8e7a1
-    digest: sha256:44c440e2e1509482b157c7d0257ee9a9d0be899cff94599f3ab7f6c736634ebd
+    newTag: dev-79e23acda0b33201
+    digest: sha256:6b014a0c6c9de182d04f675ab5b6673f4a2d240fe00e540bbb4c481b7ce2e684
