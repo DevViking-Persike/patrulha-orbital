@@ -1,0 +1,20 @@
+#quest-visor {
+  box-sizing:border-box; margin:auto; color-scheme:dark; width:min(540px,94vw);
+  max-height:94dvh; color:#f5f8ff; background:#101828f5; border:1px solid #49566a;
+  padding:clamp(20px,4vw,38px); border-radius:22px; font:18px/1.45 system-ui,sans-serif;
+}
+#quest-visor::backdrop {background:#080d19a6}
+#quest-visor .q-marca {color:#cefb86;letter-spacing:.14em;font-size:14px;font-weight:700}
+#quest-visor h2 {font-size:clamp(32px,5vw,50px);letter-spacing:-.05em;line-height:1.1;margin:8px 0 14px}
+#quest-visor p {margin:0;color:#d2dced;font-size:17px}
+#quest-visor .q-opcoes,#quest-visor .q-links {display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 14px}
+#quest-visor .q-links {justify-content:space-between;margin-bottom:0}
+#quest-visor button {font:700 19px system-ui;flex:1 0 155px;min-height:62px;background:#cefb86;color:#101828;border:0;border-radius:12px;cursor:pointer}
+#quest-visor button[data-modo=ar] {background:#bce0ff}
+#quest-visor button[hidden] {display:none}
+#quest-visor button:disabled {opacity:.6}
+#quest-visor [role=status] {font-size:16px;color:#c4d3e9;min-height:46px}
+#quest-visor a {font-size:16px;font-weight:600;padding:10px 0;color:#edf2fc;text-underline-offset:5px}
+#quest-visor :is(button,a):is(:hover,:focus-visible) {outline:3px solid #fff;outline-offset:3px}
+/* A página de entrada não precisa repetir a interface do teclado ao fundo. */
+body:has(#quest-visor[open]) > :not(canvas,dialog) {visibility:hidden}

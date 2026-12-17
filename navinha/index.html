@@ -6,7 +6,33 @@
 <main>
 <header><h1><svg width="33" height="33" viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="10" stroke="currentColor" stroke-width="1.6"/><ellipse cx="17" cy="17" rx="17" ry="5" transform="rotate(-35 17 17)" stroke="currentColor" stroke-width="1.6"/><circle cx="30" cy="8" r="2.6" fill="currentColor"/></svg>Dois voos<a class="voltar" href="/">Órbita ↗</a></h1>
 <nav aria-label="Escolher o jogo"><button data-v="a" aria-pressed="true">Voo A</button><button data-v="b" aria-pressed="false">Voo B</button><button data-v="dupla" aria-pressed="false">Lado a lado</button></nav>
-<div class="actions"><button id="retomar">Recarregar</button><button id="ampliar">Tela cheia</button><button id="openresult" aria-expanded="false">Revelar autoria ↓</button></div></header>
+<div class="actions"><a class="voltar" href="?quest=2">Quest 2</a><button id="retomar">Recarregar</button><button id="ampliar">Tela cheia</button><button id="openresult" aria-expanded="false">Revelar autoria ↓</button></div></header>
+<section id="quest" hidden aria-label="Jogos para o Meta Quest 2">
+  <div class="q-cabecalho">
+    <div><div class="kicker">META QUEST 2 &nbsp; / &nbsp; WEBXR</div><h2>Escolha seu voo</h2></div>
+    <a class="voltar" href="?quest=0">Comparar na tela ↗</a>
+  </div>
+  <div class="q-voos">
+    <article>
+      <a class="q-capa" href="./a/?quest=2">
+        <span>Voo A</span><strong>Sal de Órbita</strong><b>Abrir voo A ↗</b>
+      </a>
+      <p id="medida-a"></p>
+    </article>
+    <article>
+      <a class="q-capa" href="./b/?quest=2">
+        <span>Voo B</span><strong>Carcará</strong><b>Abrir voo B ↗</b>
+      </a>
+      <p id="medida-b"></p>
+    </article>
+  </div>
+  <p class="q-dica">Escolha <b>VR</b> para voar pelo cenário ou <b>AR</b> para ver a maquete na sua sala. Use o gatilho para partir e A ou X para entrar na cabine.</p>
+  <details><summary>Como ler as medições do visor</summary>
+    <p>Ao sair de AR ou VR, você verá o último voo medido nesta aba. Os Hz indicam a taxa informada pelo visor. Os FPS estimam a frequência com que o navegador chamou o jogo durante o voo ativo.</p>
+    <p>O P95 é o intervalo que 95% dos quadros não ultrapassaram. Quanto menor, melhor. A 72 Hz, a referência é 13,9 ms. Compare voos no mesmo modo e com durações parecidas.</p>
+    <p>Os resultados ficam nesta aba. Não registramos imagens da sala, posição do visor ou comandos.</p>
+  </details>
+</section>
 <div id="vista">
 <div class="frame" id="fa"><small id="la">Voo A</small><div class="slot" id="areaa"></div></div>
 <div class="frame" id="fb" hidden><small id="lb">Voo B</small><div class="slot" id="areab"></div></div>

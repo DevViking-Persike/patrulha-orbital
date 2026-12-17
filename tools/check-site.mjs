@@ -50,6 +50,15 @@ for (const [path, title, xr] of [
     assert.match(assetResponse.headers.get('content-type') ?? '', /javascript|text\/css/);
   }
 }
+const menuQuest = await fetchPath('/navinha/?quest=2');
+assert.equal(menuQuest.status, 200);
+const selecao = await menuQuest.text();
+for (const voo of ['a', 'b']) {
+  assert.ok(selecao.includes('href="./' + voo + '/?quest=2"'));
+  const capa = await fetchPath('/media/voo-' + voo + '.webp', { method: 'HEAD' });
+  assert.equal(capa.status, 200);
+  assert.equal(capa.headers.get('content-type'), 'image/webp');
+}
 for (const p of ['/navinha','/navinha/a','/navinha/b']) {
   const resposta = await fetchPath(p,{redirect:'manual'});
   assert.equal(resposta.status,308);

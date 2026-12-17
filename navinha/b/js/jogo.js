@@ -1,5 +1,6 @@
 // Laço principal: estados, câmeras, entradas, painéis e WebXR.
 import * as T from 'three';
+import { prepararVisor, quest2 } from '../../visor.js';
 import { Partida, ARMAS, ITENS, ORDEM, VELOCIDADE, patente } from './regras.js';
 import { criarNave } from './nave.js';
 import { criarCenario, ambienteReflexo, SOL } from './cenario.js';
@@ -16,7 +17,7 @@ const renderer = new T.WebGLRenderer({ canvas: $('cena'), antialias: true, alpha
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local'); renderer.xr.setFramebufferScaleFactor(0.85);
-let razao = Math.min(devicePixelRatio || 1, 1.75);
+let razao = Math.min(devicePixelRatio || 1, quest2 ? 1 : 1.75);
 renderer.setPixelRatio(razao);
 
 const cena = new T.Scene();
@@ -131,6 +132,7 @@ for (const [id, f] of [['partir', iniciar], ['denovo', iniciar], ['recomecar', i
 const antes = new Map();
 function lerControles() {
   const s = { x: 0, y: 0, fogo: false }, sessao = renderer.xr.getSession();
+  if (sessao && sessao.visibilityState !== 'visible') return s;
   const lista = sessao ? [...sessao.inputSources].filter((i) => i.gamepad).map((i) => [i.handedness, i.gamepad, true]) : [...(navigator.getGamepads?.() ?? [])].filter((g) => g?.connected && g.mapping === 'standard').map((g) => ['pad', g, false]);
   for (const [nome, g, xr] of lista) {
     const ap = g.buttons.map((b) => b.pressed || b.value > 0.5), a0 = antes.get(nome) || [], novo = (i) => ap[i] && !a0[i];
@@ -272,6 +274,7 @@ function mirar() {
 let ultimo = 0, lento = 0, amostra = 0;
 function quadroGeral(agora) {
   const dt = Math.min(0.1, Math.max(0, (agora - ultimo) / 1000)); ultimo = agora;
+  perfil?.quadro(agora, estado === 'jogando' && partida.fase === 'jogando');
   avancar(dt); renderer.render(cena, camera);
   // Se o aparelho não acompanha, baixa a resolução em vez de engasgar.
   if (!modoXR && estado === 'jogando' && dt > 0) { amostra += dt; lento += dt > 1 / 42 ? dt : 0; if (amostra > 2) { if (lento / amostra > 0.6 && razao > 0.7) { razao = Math.max(0.7, razao * 0.78); renderer.setPixelRatio(razao); ajustar(); } amostra = lento = 0; } }
@@ -312,16 +315,23 @@ async function prepararXR() {
   nota.textContent = algum ? 'Coloque o visor e escolha VR ou AR.' : 'Nenhum visor compatível foi encontrado. O jogo segue normal na tela.';
 }
 async function entrarXR(modo) {
+  let sessao;
   try {
-    const sessao = await navigator.xr.requestSession(modo, { requiredFeatures: ['local'] });
+    sessao = await navigator.xr.requestSession(modo, { requiredFeatures: ['local'] });
     modoXR = modo; corte = 1; const ar = modo === 'immersive-ar', nevoa = cena.fog; arrumarHud(ar);
     cenario.fundo.visible = cenario.riscos.visible = !ar; if (ar) cena.fog = null;
     chave.castShadow = false; cenario.leve(true); antes.clear(); camera.position.set(0, 0, 0); camera.quaternion.identity();
     sessao.addEventListener('end', () => { modoXR = null; corte = 1; cena.fog = nevoa; cenario.fundo.visible = cenario.riscos.visible = true; chave.castShadow = true; cenario.leve(false); antes.clear(); pausar(true); ajustar(); mostrar(); });
     sessao.addEventListener('visibilitychange', () => { if (sessao.visibilityState !== 'visible') pausar(true); });
     await renderer.xr.setSession(sessao); renderer.xr.setFoveation?.(1);
+    perfil?.iniciar(sessao, ar ? 'ar' : 'vr');
     const c = sessao.renderState.baseLayer ?? renderer.xr.getBaseLayer?.(); efeitos.u.uAlt.value = (c?.framebufferHeight ?? c?.textureHeight ?? 1800) / 2; mostrar();
-  } catch (e) { $('notaXR').textContent = 'O visor não abriu a sessão: ' + (e.message || e.name); }
+    return true;
+  } catch (e) {
+    if (sessao) await sessao.end().catch(() => {});
+    $('notaXR').textContent = 'O visor não abriu a sessão: ' + (e.message || e.name);
+    return false;
+  }
 }
 
 // ---------- Partida do programa ----------
@@ -330,7 +340,9 @@ ajustar(); desenharSonar(cx.sonar, partida, 0); desenharArmas(cx.armas, partida)
 const amostras = objetos.amostras(); cena.add(...amostras); cabine.raiz.visible = true; for (const k in nave.modulos) nave.modulos[k].visible = true;
 renderer.compile(cena, camera); renderer.render(cena, camera); cena.remove(...amostras); cabine.raiz.visible = false;
 $('carregando').remove();
-prepararXR(); renderer.setAnimationLoop(quadroGeral);
+const perfil = prepararVisor('b', renderer, tipo => entrarXR('immersive-' + tipo));
+if (!perfil) prepararXR();
+renderer.setAnimationLoop(quadroGeral);
 
 // Leitura de estado para conferência pelo console. Não altera a partida.
 window.carcara = { get estado() { return estado; }, get partida() { return partida; }, get interna() { return interna; }, get razao() { return razao; }, info: renderer.info, cabine, camera, nave };

@@ -30,3 +30,29 @@ table{width:100%;border-collapse:collapse;margin:12px 0}th{color:var(--lime);fon
 .voltar{color:var(--mut);padding:6px 10px}
 #resumo{padding:12px 0 20px}.panel{margin:0}.panel p{margin:8px 0}
 @media(max-width:850px){.acesso p{text-align:center;width:100%}.acesso{gap:6px}header{justify-content:center}}
+
+/* No visor, escolher um jogo não inicializa nenhum dos dois motores 3D. */
+.no-quest main {width:min(92%,1100px);padding:0 0 24px}
+.no-quest :is(header nav,#vista,.bar,.acesso) {display:none}
+.no-quest header {padding:18px 0 12px;justify-content:flex-start}
+.no-quest .voltar,.no-quest #voto button,.no-quest #openresult {font-size:16px;padding:12px 17px}
+.no-quest header .actions {display:flex;margin-left:auto}
+.no-quest header .actions > :not(#openresult) {display:none}
+.q-cabecalho {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:20px 0}
+.q-cabecalho h2 {font-size:clamp(32px,4vw,50px);letter-spacing:-.05em;line-height:1.04;margin:0}
+.q-cabecalho .kicker {font-size:13px}
+.q-voos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.q-capa {display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:24px;min-height:clamp(238px,24vw,300px);background:linear-gradient(75deg,#0a0e1de8,transparent 85%),url('/media/voo-a.webp') center/cover;border-radius:16px;text-decoration:none;color:white;gap:5px;box-shadow:inset 0 0 0 1px #ffffff38}
+.q-voos article+article .q-capa {background-image:linear-gradient(75deg,#0a0e1de8,transparent 85%),url('/media/voo-b.webp')}
+.q-capa:is(:focus-visible,:hover),.no-quest a:focus-visible {outline:3px solid var(--lime);outline-offset:4px}
+.q-capa span {font-size:17px;font-weight:600}
+.q-capa strong {font-size:clamp(29px,3.2vw,38px);line-height:1.1;letter-spacing:-.04em}
+.q-capa b {font-size:17px;background:var(--lime);color:var(--bg);border-radius:9px;padding:15px 22px;margin-top:17px}
+.q-voos article+article .q-capa b {background:#bce0ff}
+.q-voos p {margin:14px 1px;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+.q-dica {font-size:17px;line-height:1.6;max-width:none;margin:12px 0}
+.no-quest details {font-size:16px;line-height:1.6;margin:0 0 16px}
+.no-quest summary {cursor:pointer;color:var(--lime);padding:10px 0}
+.no-quest details p {margin:10px 0;max-width:78ch}
+.no-quest #voto p {font-size:16px;max-width:48ch}
+@media(max-width:680px){.q-voos{grid-template-columns:1fr;gap:6px}.no-quest h1{font-size:17px}.no-quest header{gap:14px}.no-quest header .actions{margin-left:0}.q-cabecalho .voltar{font-size:14px}}
