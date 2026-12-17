@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Carcará: travessia do Jurema</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-estado="apresentacao" data-camera="externa">
+<canvas id="cena" aria-label="Jogo de nave em três dimensões"></canvas>
+<div id="dano"></div>
+
+<div id="hud" hidden>
+  <div class="topo">
+    <div><small>Pontos</small><span class="valor" id="pontos">0</span><span class="valor" id="cadeia"></span></div>
+    <div><small>Percurso</small><span class="valor" id="tempo">45 s</span><div class="barra" id="trilho" role="progressbar" aria-label="Percurso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barraTempo"></i><b title="Carranca"></b></div></div>
+    <div><small>Integridade</small><span class="valor" id="casco">100%</span><div class="barra" id="medidor" role="progressbar" aria-label="Integridade" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="barraCasco"></i></div></div>
+  </div>
+  <div id="recado" role="status"></div>
+  <div id="alerta"></div>
+  <canvas id="sonar" width="640" height="480" aria-label="Sonar de colisão"></canvas>
+  <canvas id="armas" width="640" height="480" aria-label="Equipamento e cargas"></canvas>
+</div>
+<div id="botoes" hidden>
+  <button id="camera" type="button">Cabine</button>
+  <button id="troca" type="button">Arma</button>
+  <button id="girar" type="button">Giro</button>
+  <button id="pausa" type="button">Pausa</button>
+</div>
+
+<main class="tela" id="telaInicio">
+  <div>
+    <h1>Carcará</h1>
+    <p class="sub">Atravesse o cânion de Jurema em 45 segundos. Desvie das rochas, pegue as cápsulas e derrube a Carranca antes da saída.</p>
+    <div class="acoes">
+      <button class="forte" id="partir" type="button">Partir</button>
+      <button id="camera0" type="button">Ver a cabine</button>
+      <button id="vr" type="button" hidden>Entrar em VR</button>
+      <button id="ar" type="button" hidden>Entrar em AR</button>
+    </div>
+    <dl class="teclas">
+      <dt><kbd>Enter</kbd></dt><dd>partir</dd>
+      <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas</dt><dd>pilotar</dd>
+      <dt><kbd>Espaço</kbd></dt><dd>disparar, segure</dd>
+      <dt><kbd>E</kbd></dt><dd>girar e rebater tiros</dd>
+      <dt><kbd>Q</kbd> ou <kbd>1</kbd> a <kbd>4</kbd></dt><dd>trocar de arma</dd>
+      <dt><kbd>C</kbd></dt><dd>cabine ou câmera externa</dd>
+      <dt><kbd>Esc</kbd></dt><dd>pausar</dd>
+    </dl>
+    <p class="nota" id="notaXR">Procurando um visor de VR ou AR.</p>
+  </div>
+</main>
+
+<section class="tela" id="telaPausa" hidden>
+  <div class="caixa">
+    <h2>Pausado</h2>
+    <p><kbd>Esc</kbd> retoma o voo. <kbd>Enter</kbd> recomeça a missão. <kbd>C</kbd> troca a câmera.</p>
+    <div class="acoes"><button class="forte" id="retomar" type="button">Retomar</button><button id="recomecar" type="button">Recomeçar</button></div>
+  </div>
+</section>
+
+<section class="tela" id="telaFim" hidden>
+  <div class="caixa">
+    <h2 id="fimTitulo"></h2>
+    <p id="fimPatente"></p>
+    <div id="fimPontos" class="valor"></div>
+    <p id="fimRecorde"></p>
+    <dl id="fimLista"></dl>
+    <div class="acoes"><button class="forte" id="denovo" type="button">Voar de novo</button><p><kbd>Enter</kbd> também recomeça.</p></div>
+  </div>
+</section>
+
+<div id="carregando">Preparando a nave</div>
+<script type="module" src="./js/jogo.js"></script>
+</body>
+</html>

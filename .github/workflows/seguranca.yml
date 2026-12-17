@@ -21,11 +21,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run build
-      - name: Verificar o APK de teste
+      - run: npm test
+      - name: Validar o APK assinado e compilar a vitrine
         run: |
           sdkmanager 'build-tools;36.1.0'
-          tools/check-quest-apk.sh test
+          bash tools/apk-ci.sh
+          tools/build-release-site.sh
       - name: Construir e testar a imagem
         run: |
           docker build -t patrulha-orbital:ci .

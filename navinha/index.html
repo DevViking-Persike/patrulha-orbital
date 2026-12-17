@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dois voos | Órbita</title>
+<link rel="stylesheet" href="./comparar.css"></head>
+<body>
+<main>
+<header><h1><svg width="33" height="33" viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="10" stroke="currentColor" stroke-width="1.6"/><ellipse cx="17" cy="17" rx="17" ry="5" transform="rotate(-35 17 17)" stroke="currentColor" stroke-width="1.6"/><circle cx="30" cy="8" r="2.6" fill="currentColor"/></svg>Dois voos<a class="voltar" href="/">Órbita ↗</a></h1>
+<nav aria-label="Escolher o jogo"><button data-v="a" aria-pressed="true">Voo A</button><button data-v="b" aria-pressed="false">Voo B</button><button data-v="dupla" aria-pressed="false">Lado a lado</button></nav>
+<div class="actions"><button id="retomar">Recarregar</button><button id="ampliar">Tela cheia</button><button id="openresult" aria-expanded="false">Revelar autoria ↓</button></div></header>
+<div id="vista">
+<div class="frame" id="fa"><small id="la">Voo A</small><div class="slot" id="areaa"></div></div>
+<div class="frame" id="fb" hidden><small id="lb">Voo B</small><div class="slot" id="areab"></div></div>
+</div>
+<div class="bar"><footer><span><kbd>Enter</kbd> iniciar</span><span><kbd>W A S D</kbd> mover</span><span><kbd>Espaço</kbd> disparar</span><span><kbd>C</kbd> cabine</span><span><kbd>Esc</kbd> pausa</span></footer><span id="nota">Clique no jogo para controlar. Trocar de visualização reinicia a partida.</span></div>
+
+<section class="acesso" aria-label="Abrir separadamente"><p>Para jogar em AR ou VR no visor, abra um voo em página própria.</p>
+<a href="./a/">Abrir voo A ↗</a><a href="./b/">Abrir voo B ↗</a></section>
+<section id="voto" aria-label="Preferência pessoal"><p><b>Qual voo você prefere?</b> Escolha antes de revelar a autoria. Seu voto fica só nesta página.</p><button data-preferencia="a" aria-pressed="false">Prefiro A</button><button data-preferencia="b" aria-pressed="false">Prefiro B</button><button data-preferencia="ambos" aria-pressed="false">Empate</button></section>
+
+<section id="resumo" hidden>
+  <div class="panel"><div class="kicker">Autoria dos jogos</div>
+  <h2>Dois voos, uma missão de 45 segundos</h2>
+  <p><b>Voo A · Codex</b> — Sal de Órbita traz o mar de sal e a nave Aratu. A prévia de AR permite explorar a maquete e a cabine em uma sala ilustrada.</p>
+  <p><b>Voo B · Claude Code</b> — Carcará atravessa o cânion de Jurema. O sonar sugere desvios e as cápsulas ampliam as opções de equipamento.</p>
+  <p id="minha" aria-live="polite" hidden></p>
+  </div>
+</section>
+</main><script type="module" src="./comparar.js"></script></body></html>

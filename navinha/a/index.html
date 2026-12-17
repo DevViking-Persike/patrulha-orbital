@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171626"><title>Sal de Órbita · Travessia de Nácar</title>
+<link rel="stylesheet" href="style.css">
+
+</head><body>
+<canvas id="scene" aria-label="Travessia de Nácar em três dimensões"></canvas>
+<header>
+<div class="brand"><svg viewBox="0 0 42 36" aria-hidden="true"><path d="M2 32 22 2l-1 17-9 13zm14 0 9-14 14 14z" fill="currentColor"/></svg>SAL DE ÓRBITA</div>
+<div class="systems"><i></i> <span id="estado">SISTEMAS ONLINE</span></div>
+<div class="xr"><button id="vr" hidden>Entrar em VR</button><button id="ar" hidden>Entrar em AR</button>
+<button id="preview">Prévia AR</button></div>
+</header>
+<main id="intro">
+<div class="eyebrow"><b></b> MISSÃO 01 <span>/</span> SETOR N-07</div>
+<h1>Travessia<br><em>de Nácar</em></h1>
+<p id="brief">Atravesse o mar de sal. Recolha os núcleos de energia e abra caminho entre as sentinelas.</p>
+<button class="launch" id="start">INICIAR VOO <strong>↗</strong></button>
+<small id="enter">PRESSIONE ENTER</small>
+<div class="opcoes" id="opcoes"><label for="inicial">VISTA INICIAL EM AR</label>
+<select id="inicial"><option value="externa">Maquete</option><option value="interna">Cabine</option></select></div>
+<p class="suporte" id="suporte">Consultando o visor…</p>
+</main>
+<div id="craft"><i></i> AERONAVE <b>ARATU / 07</b></div>
+<div id="notice" role="status"></div>
+<div class="vistas" hidden id="vistas"><span>PRÉVIA AR · SALA SIMULADA</span><button id="externa">Maquete</button><button id="interna">Cabine</button><button id="sair">Sair da prévia</button></div>
+<footer><div><label>01 / PERCURSO</label><b id="time">00:00 <sup>/ 00:45</sup></b><div class="track"><i id="bar"></i></div></div><div><label>02 / PONTUAÇÃO</label><b id="score">000000</b></div><div><label>03 / INTEGRIDADE</label><b id="hp">100 <sup>%</sup></b><div id="cells"></div></div></footer>
+<div class="keys"><span><kbd>WASD</kbd> Pilotar</span><span><kbd>ESPAÇO</kbd> Disparar</span><span><kbd>C</kbd> Câmera</span><span><kbd>ESC</kbd> Pausa</span></div>
+<script type="module" src="game.js"></script>
+</body></html>

@@ -41,6 +41,19 @@ func serveSite(site *os.Root, w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/", "/index.html":
 		file = "index.html"
+	case "/navinha", "/navinha/a", "/navinha/b":
+		http.Redirect(w, r, r.URL.Path+"/", http.StatusPermanentRedirect)
+		return
+	case "/navinha/", "/navinha/index.html":
+		file = "navinha/index.html"
+		header.Set("Content-Security-Policy", basePolicy+"connect-src 'self'; frame-src 'self'")
+	case "/navinha/a/", "/navinha/a/index.html", "/navinha/b/", "/navinha/b/index.html":
+		file = strings.TrimSuffix(file, "index.html") + "index.html"
+		// Somente os dois voos aceitam o comparador da própria origem como pai.
+		politicaVoo := strings.Replace(basePolicy, "frame-ancestors 'none'", "frame-ancestors 'self'", 1)
+		header.Set("Content-Security-Policy", politicaVoo+"connect-src 'self'")
+		header.Set("X-Frame-Options", "SAMEORIGIN")
+		header.Set("Permissions-Policy", "xr-spatial-tracking=(self), camera=(), microphone=(), geolocation=()")
 	case "/jogar":
 		http.Redirect(w, r, "/jogar/", http.StatusPermanentRedirect)
 		return
