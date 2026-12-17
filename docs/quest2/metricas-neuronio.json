@@ -1,0 +1,24 @@
+{
+  "id": "NAV-01",
+  "metodo": "Regras locais. Um teste só cobre o comportamento examinado. Não há aceite automático.",
+  "verificacao": {
+    "total": 3,
+    "com_teste_local": 3,
+    "sem_teste_atual": 0,
+    "omissoes": 0,
+    "testes_positivos": 3,
+    "comparaveis": 3,
+    "fieis": 3,
+    "fidelidade_pct": 100.0,
+    "por_estado": {
+      "compativel": 3
+    },
+    "revisar": 0
+  },
+  "tokens_texto_mcp_o200k_base": {
+    "completo": 1940,
+    "resumo": 144,
+    "diferenca": 1796,
+    "reducao_pct": 92.58
+  }
+}
