@@ -36,6 +36,8 @@ Abra `http://localhost:5173/jogar/` no headset. Por Wi-Fi, sirva a pasta `dist/`
 
 ## Dois voos no Quest 2
 
+[Guia de teste no visor e no navegador](docs/quest2/README.md) · [Métricas do Neurônio e comparação das entregas](docs/quest2/METRICAS.md)
+
 Abra [Dois voos no Meta Quest Browser](https://orbita.victorpersike.dev.br/navinha/?quest=2). O menu carrega apenas as capas. Selecione Sal de Órbita ou Carcará e use **Entrar em VR** para ver o cenário ou **Entrar em AR** para colocar a maquete à frente. Os botões aparecem conforme o suporte informado pelo navegador. O link **Jogar na tela** volta ao modo normal.
 
 Nos dois jogos, o gatilho inicia, dispara e retoma. Pilote com o analógico, clique nele para pausar e use A ou X para trocar a vista. No Carcará, B ou Y troca a arma e a empunhadura faz o giro. No Sal de Órbita, B ou Y também pausa.
