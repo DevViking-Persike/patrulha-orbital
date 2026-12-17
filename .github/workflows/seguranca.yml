@@ -21,11 +21,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run build
-      - name: Verificar o APK de teste
+      - run: npm test
+      - name: Validar o APK assinado e compilar a vitrine
         run: |
-          sdkmanager 'build-tools;36.1.0'
-          tools/check-quest-apk.sh test
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?SDK Android ausente}}"
+          export ANDROID_BUILD_TOOLS="$sdk_root/build-tools/36.1.0"
+          if [[ ! -x "$ANDROID_BUILD_TOOLS/apksigner" || ! -x "$ANDROID_BUILD_TOOLS/aapt" ]]; then
+            "$sdk_root/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'
+          fi
+          bash tools/apk-ci.sh
+          tools/build-release-site.sh
       - name: Construir e testar a imagem
         run: |
           docker build -t patrulha-orbital:ci .

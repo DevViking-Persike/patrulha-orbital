@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -58,6 +58,8 @@ function questDownload() {
       await mkdir(directory, { recursive: true });
       const target = resolve(directory, apkName);
       await copyFile(apkSource, target);
+      // A imagem usa o usuário sem privilégios 65532. Só o artefato público precisa de leitura.
+      await chmod(target, 0o644);
       await writeFile(`${target}.sha256`, await checksum(target));
     },
   };
@@ -67,9 +69,13 @@ export default defineConfig({
   plugins: [questDownload()],
   build: {
     rolldownOptions: {
+      output: { chunkFileNames: 'assets/shared-[hash].js' },
       input: {
         vitrine: resolve(root, 'index.html'),
         jogo: resolve(root, 'jogar/index.html'),
+        comparar: resolve(root, 'navinha/index.html'),
+        vooA: resolve(root, 'navinha/a/index.html'),
+        vooB: resolve(root, 'navinha/b/index.html'),
       },
     },
   },

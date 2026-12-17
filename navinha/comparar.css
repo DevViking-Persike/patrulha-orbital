@@ -1,0 +1,32 @@
+
+:root{color-scheme:dark;--f:#f0f4fc;--mut:#9eadc6;--bg:#0b101c;--lime:#cefb86;--border:#2c364a;font-family:-apple-system,system-ui,sans-serif;font-size:15px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--f)}button,select{font:inherit;cursor:pointer;color:inherit;background:#151d2e;border:1px solid var(--border);border-radius:8px;padding:9px 14px}
+button:hover,select:hover{border-color:#9eadc6}button:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+[aria-pressed=true]{background:var(--lime);color:#0d151c;border-color:var(--lime);font-weight:650}
+nav,header,.bar,.actions,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;padding:12px 0;margin-bottom:6px}h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.035em;display:flex;align-items:center;gap:9px}h1 svg{color:var(--lime)}h1 small{margin-left:5px;border-left:1px solid var(--border);padding-left:13px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--mut)}
+main{max-width:1720px;width:96%;margin:auto}
+#vista{overflow:hidden;background:#050a13;border:1px solid var(--border);border-radius:13px;position:relative;display:grid;grid-template-columns:1fr;min-height:410px;height:clamp(410px,calc(100dvh - 142px),860px)}
+#vista.dupla:fullscreen,#vista:fullscreen{width:100%;height:100%;border:0;border-radius:0}
+#vista.dupla{grid-template-columns:1fr 1fr;gap:1px;background:var(--border);height:clamp(420px,34vw,820px)}
+.frame{display:flex;min-width:0;flex-direction:column;background:var(--bg);min-height:0}
+.frame small{padding:8px 14px;font-weight:600}.frame[hidden],#vista:not(.dupla) .frame small{display:none}
+.slot{position:relative;min-height:0;flex:1;overflow:hidden}iframe{position:absolute;top:0;left:0;transform-origin:top left;display:block;border:none;background:#050910}
+.bar{justify-content:space-between;min-height:48px;margin:6px 0 10px;color:var(--mut);font-size:13px;line-height:1.5}
+kbd{font-family:ui-monospace,monospace;font-size:12px;background:#1a2335;padding:3px 6px;border-radius:4px;color:#d5e2f4}footer{gap:12px;margin-bottom:6px}
+#nota{font-size:13px;color:var(--mut)}#resumo{padding:22px 0 40px;max-width:1120px;margin:0 auto;line-height:1.55}
+.panel{padding:20px;background:#131b2b;border:1px solid var(--border);border-radius:14px;margin-top:14px}
+h2{font-size:24px;letter-spacing:-.03em;margin-bottom:8px}h3{margin:0 0 9px;font-size:17px}p{max-width:86ch;color:#b9c4d9}b{color:var(--f)}.kicker{font-size:11px;text-transform:uppercase;color:var(--lime);letter-spacing:.15em;font-weight:700;margin-bottom:9px}
+td,th{text-align:left;padding:12px 9px;border-bottom:1px solid var(--border);vertical-align:top;font-size:14px}td:first-child{font-weight:600;width:21%}td:not(:first-child){width:39%;color:#b9c4d9}
+table{width:100%;border-collapse:collapse;margin:12px 0}th{color:var(--lime);font-size:13px}td b{font-variant-numeric:tabular-nums;display:block;margin-bottom:4px}
+[hidden]{display:none!important}#openresult{color:var(--lime)}
+@media(max-width:940px){h1 small{display:none}header{align-items:start}button{font-size:13px;padding:9px 11px}#vista.dupla{grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:clamp(650px,128vw,1150px)}#vista{height:66dvh}footer{display:none}.bar{margin:9px 0 14px}.panel{padding:12px}td,th{padding:10px 5px;font-size:12px}}
+#voto{display:flex;gap:10px;align-items:center;justify-content:center;background:#121a29;border:1px solid var(--border);padding:14px 18px;border-radius:12px;margin:0 auto 16px;flex-wrap:wrap}
+#voto p{font-size:13px;margin-right:12px}#voto button{font-size:13px;padding:8px 14px}#minha{color:var(--lime);margin:10px 0 0}
+@media(max-width:740px){#voto p{width:100%;text-align:center;margin:0}#voto{padding:10px}}
+
+.acesso{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
+.acesso a,.voltar{border:1px solid var(--border);border-radius:8px;padding:9px 15px;color:var(--f);text-decoration:none;font-weight:600;font-size:13px}
+.acesso a:hover,.voltar:hover{border-color:var(--lime)}.acesso p{margin-right:10px;font-size:14px}
+.voltar{color:var(--mut);padding:6px 10px}
+#resumo{padding:12px 0 20px}.panel{margin:0}.panel p{margin:8px 0}
+@media(max-width:850px){.acesso p{text-align:center;width:100%}.acesso{gap:6px}header{justify-content:center}}

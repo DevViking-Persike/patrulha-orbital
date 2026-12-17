@@ -1,0 +1,67 @@
+
+:root{--noite:#17100f;--painel:#1a1315;--creme:#f3e7d2;--areia:#c9b5a1;--laranja:#ff8a3c;--verde:#58d6b8;--alerta:#ffc04d;--perigo:#ff5238;--m:clamp(12px,2vw,28px);font-family:"Avenir Next","Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--noite);color:var(--creme)}
+#cena{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,.valor,button,kbd,#alerta,#recado{font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif}
+.valor{font-variant-numeric:tabular-nums}
+button{font-size:1.1rem;font-weight:700;color:var(--creme);background:#2b2023;border:2px solid #6b5450;border-radius:8px;padding:.6rem 1.1rem;min-height:44px;cursor:pointer}
+button:hover{background:#3d2c2e;border-color:var(--areia)}
+button:focus-visible{outline:3px solid var(--alerta);outline-offset:3px}
+button.forte{background:var(--laranja);border-color:var(--laranja);color:#1d0e08;font-size:1.35rem;padding:.75rem 1.6rem}
+button.forte:hover{background:#ffa261;border-color:#ffa261}
+kbd{display:inline-block;font-size:1rem;font-weight:700;background:var(--creme);color:#24191a;border-radius:5px;padding:.1rem .5rem;min-width:1.8rem;text-align:center}
+
+/* Leitura de voo */
+#hud{position:fixed;inset:0;pointer-events:none}
+.topo{position:absolute;top:var(--m);left:var(--m);right:var(--m);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(10px,2vw,28px);background:rgba(23,16,15,.82);border-radius:12px;padding:.6rem 1.1rem .7rem}
+.topo small{display:block;font-size:.85rem;font-weight:600;color:var(--areia)}
+.topo .valor{font-size:clamp(1.4rem,2.6vw,2.1rem);font-weight:700;line-height:1.1}
+.topo>:nth-child(2){text-align:center}.topo>:nth-child(3){text-align:right}
+#cadeia{color:var(--laranja);margin-left:.5rem}
+.barra{height:8px;border-radius:4px;background:#46363a;overflow:hidden;margin-top:.35rem;position:relative}
+.barra i{display:block;height:100%;background:var(--verde);transform-origin:left}
+#medidor i{transform-origin:right}
+#trilho b{position:absolute;left:70.6%;top:0;width:3px;height:100%;background:var(--alerta)}
+[data-casco=medio] #medidor i{background:var(--alerta)}[data-casco=medio] #casco{color:var(--alerta)}
+[data-casco=ruim] #medidor i{background:var(--perigo)}[data-casco=ruim] #casco{color:#ff8570}
+#sonar,#armas{position:absolute;bottom:var(--m);width:clamp(150px,25vw,350px);height:auto;border-radius:12px}
+#sonar{left:var(--m)}#armas{right:var(--m)}
+[data-camera=interna] #sonar,[data-camera=interna] #armas,[data-estado=fim] #sonar,[data-estado=fim] #armas,[data-estado=fim] .topo,[data-estado=fim] #recado,[data-estado=fim] #alerta{visibility:hidden}
+#alerta,#recado{position:absolute;left:50%;translate:-50% 0;opacity:0;white-space:nowrap;font-weight:700;border-radius:8px;transition:opacity .12s}
+#alerta{top:27%;background:var(--perigo);color:#1f0906;font-size:clamp(1.3rem,2.8vw,2rem);padding:.2rem 1.1rem}
+#recado{top:calc(var(--m) + 102px);background:rgba(23,16,15,.82);color:var(--creme);font-size:clamp(1rem,1.9vw,1.35rem);padding:.3rem 1rem}
+#alerta.vivo,#recado.vivo{opacity:1}
+#dano{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--lado,50%) 50%,rgba(255,60,30,.75),transparent 62%)}
+#botoes{position:fixed;bottom:var(--m);left:50%;translate:-50% 0;display:flex;gap:8px}
+#botoes button{font-size:.98rem;padding:.4rem .8rem;background:rgba(23,16,15,.8);white-space:nowrap}
+[data-camera=interna] #botoes{bottom:6px;gap:5px}[data-camera=interna] #botoes button{font-size:.82rem;padding:.2rem .5rem;min-height:32px}
+
+/* Telas */
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(14px,4vh,56px) clamp(20px,5vw,80px);overflow:auto;scrollbar-width:thin}
+#telaInicio{background:linear-gradient(90deg,rgba(23,14,14,.9),rgba(23,14,14,.62) 36%,transparent 62%);pointer-events:none}
+#telaInicio>div{max-width:31rem;pointer-events:auto}
+h1{font-size:clamp(3.4rem,min(9vw,17vh),7.2rem);font-weight:800;line-height:.88;letter-spacing:-.02em;margin-left:-.04em}
+.sub{font-size:clamp(1.1rem,1.8vw,1.4rem);line-height:1.4;margin:1rem 0 1.5rem;max-width:27rem;text-wrap:pretty}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.teclas{display:grid;grid-template-columns:auto auto;justify-content:start;gap:.5rem 1.1rem;margin:1.6rem 0 1.1rem;font-size:1.05rem;align-items:center}
+.teclas dt{display:flex;gap:4px;align-items:center}
+.nota{font-size:.98rem;color:var(--areia);line-height:1.45;max-width:29rem}
+.caixa{align-self:center;margin:auto;background:rgba(26,19,21,.94);border-radius:16px;padding:clamp(20px,3.4vw,42px);width:min(100%,34rem)}
+.caixa h2{font-size:clamp(2.3rem,5vw,3.5rem);font-weight:800;line-height:1;margin-bottom:.6rem}
+.caixa p{font-size:1.1rem;line-height:1.45;color:var(--areia)}
+.caixa .acoes{margin-top:1.4rem}
+#telaFim{background:rgba(23,14,14,.45)}
+#fimPontos{font-size:clamp(3rem,8vw,4.8rem);font-weight:800;line-height:1;color:var(--laranja);margin-top:1rem}
+#fimLista{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem 1rem;margin-top:1.3rem}
+#fimLista dt{font-size:.95rem;color:var(--areia)}#fimLista dd{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+[data-fase=vitoria] #fimTitulo{color:var(--verde)}[data-fase=derrota] #fimTitulo{color:#ff8570}
+#carregando{position:fixed;inset:0;display:grid;place-items:center;background:var(--noite);font-size:1.2rem;text-align:center;padding:2rem;line-height:1.5}
+@media (max-width:760px){
+  #telaInicio{justify-content:flex-start;background:linear-gradient(180deg,rgba(23,14,14,.88) 45%,transparent 78%)}
+  .topo{padding:.5rem .8rem .6rem}#sonar,#armas{width:calc(50vw - var(--m) - 4px);bottom:calc(var(--m) + 56px)}
+  #botoes button{font-size:.9rem;padding:.4rem .6rem}#fimLista{grid-template-columns:repeat(2,1fr)}.teclas{margin:1rem 0 .7rem;gap:.3rem 1rem}
+}
+@media (max-height:560px) and (orientation:landscape){[data-camera=interna] #botoes{left:auto;right:var(--m);bottom:var(--m);translate:none;flex-direction:column}}
+@media (max-height:560px){#sonar,#armas{width:clamp(140px,21vw,230px)}.teclas{margin:.8rem 0 .5rem;gap:.25rem 1rem;font-size:.95rem}.sub{margin:.5rem 0 .8rem}h1{font-size:3.6rem}#alerta{top:34%}#recado{top:calc(var(--m) + 86px)}}
